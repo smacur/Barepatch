@@ -1,3 +1,9 @@
+## [1.0.0-dev.7](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.6...v1.0.0-dev.7) (2026-11-25)
+
+### ✨ New Features
+
+* add Auto PiP patch for Bare Browser fullscreen player ([83d8041](https://github.com/czuszuw132/Barepatch/commit/83d80418ac883c62f73f9f3fbbdb1daa02229cf3))
+
 ## [1.0.0-dev.6](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.5...v1.0.0-dev.6) (2026-11-25)
 
 ### 🐛 Bug Fixes
