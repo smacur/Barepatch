@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.11",
+  "version": "1.0.0-dev.12",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
@@ -53,8 +53,8 @@
       "options": []
     },
     {
-      "name": "Long press for 2x speed",
-      "description": "Hold anywhere on the Bare Browser fullscreen player to play at 2x speed, release to restore.",
+      "name": "Long press for 2x-5x speed",
+      "description": "Hold on Bare Browser fullscreen player for 2x speed and slide right to ramp up to 5x, release to restore.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
