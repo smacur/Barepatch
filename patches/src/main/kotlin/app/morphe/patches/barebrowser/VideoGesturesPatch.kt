@@ -41,6 +41,7 @@ internal object DocumentLoadedFingerprint : Fingerprint(
 val videoGesturesPatch = bytecodePatch(
     name = "Better video gestures",
     description = "Adds responsive full-video fast seek and 2x speed on edge hold.",
+    default = false,
 ) {
     execute {
         val method = DocumentLoadedFingerprint.method
