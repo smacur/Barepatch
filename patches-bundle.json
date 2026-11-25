@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-25T08:43:29",
-  "description": "## [1.0.0-dev.2](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-11-25)\n\n### 🐛 Bug Fixes\n\n* restrict js injection to http pages and add trailing nop ([d0059b5](https://github.com/czuszuw132/Barepatch/commit/d0059b55a4742f3357455fde588e4b186740ea10))",
-  "download_url": "https://github.com/czuszuw132/Barepatch/releases/download/v1.0.0-dev.2/patches-1.0.0-dev.2.mpp",
+  "created_at": "2026-11-25T10:46:25",
+  "description": "## [1.0.0-dev.3](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-11-25)\n\n### 🐛 Bug Fixes\n\n* remove move-result branch and attach WebContents reference ([d82a281](https://github.com/czuszuw132/Barepatch/commit/d82a2810d9e0a331103a5e2f9fcdaaa955cbc070))",
+  "download_url": "https://github.com/czuszuw132/Barepatch/releases/download/v1.0.0-dev.3/patches-1.0.0-dev.3.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.2"
+  "version": "1.0.0-dev.3"
 }

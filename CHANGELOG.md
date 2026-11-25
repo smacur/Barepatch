@@ -1,3 +1,9 @@
+## [1.0.0-dev.3](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* remove move-result branch and attach WebContents reference ([d82a281](https://github.com/czuszuw132/Barepatch/commit/d82a2810d9e0a331103a5e2f9fcdaaa955cbc070))
+
 ## [1.0.0-dev.2](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-11-25)
 
 ### 🐛 Bug Fixes
