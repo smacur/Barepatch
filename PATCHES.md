@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.5** (`dev`) · **2 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.6** (`dev`) · **2 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -18,4 +18,4 @@
 
 | Patch | Details |
 |---|---|
-| **Better video gestures** | Makes Bare Browser fullscreen player scrubbing full-video and 4x more responsive. |
+| **Better video gestures** | Makes Bare Browser fullscreen player scrubbing 2x full-video range and ultra-responsive. |

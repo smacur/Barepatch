@@ -1,3 +1,9 @@
+## [1.0.0-dev.6](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.5...v1.0.0-dev.6) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* double fullscreen scrubbing range and lower throttle to 16ms ([fbbfa10](https://github.com/czuszuw132/Barepatch/commit/fbbfa10b5b6e700a7c01c3acb08a5a00fa689c11))
+
 ## [1.0.0-dev.5](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.4...v1.0.0-dev.5) (2026-11-25)
 
 ### 🐛 Bug Fixes
