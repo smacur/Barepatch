@@ -1,3 +1,9 @@
+## [1.0.0-dev.8](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.7...v1.0.0-dev.8) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* remove c81 hooks causing VerifyError in AutoPipPatch ([a7419d1](https://github.com/czuszuw132/Barepatch/commit/a7419d1343918ec759591fb518b8cc414d755d66))
+
 ## [1.0.0-dev.7](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.6...v1.0.0-dev.7) (2026-11-25)
 
 ### ✨ New Features
