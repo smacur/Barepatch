@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-25T12:37:24",
-  "description": "## [1.0.0-dev.12](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.11...v1.0.0-dev.12) (2026-11-25)\n\n### ✨ New Features\n\n* slide right during long-press to ramp speed up to 5x ([8450b44](https://github.com/czuszuw132/Barepatch/commit/8450b4408b3b711f215004fc71d7d5268e2863f7))",
-  "download_url": "https://github.com/czuszuw132/Barepatch/releases/download/v1.0.0-dev.12/patches-1.0.0-dev.12.mpp",
+  "created_at": "2026-11-25T12:45:03",
+  "description": "## [1.0.0-dev.13](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.12...v1.0.0-dev.13) (2026-11-25)\n\n### 🐛 Bug Fixes\n\n* shorten slide distance to reach 5x speed halfway across screen ([184a94b](https://github.com/czuszuw132/Barepatch/commit/184a94b9bead1479d0e8ced9f2c69aebaa3606b0))",
+  "download_url": "https://github.com/czuszuw132/Barepatch/releases/download/v1.0.0-dev.13/patches-1.0.0-dev.13.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.12"
+  "version": "1.0.0-dev.13"
 }
