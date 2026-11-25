@@ -5,7 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 
 private const val VIDEO_GESTURES_JS =
-    "(function(){if(window.__bm)return;window.__bm=1;var E=0.18,H=220,v=null,sx=0,sy=0,st=0,sk=0,sp=0,tm=0,pr=1," +
+    "(function(){if(!/^https?:/.test(location.href)||window.__bm)return;window.__bm=1;var E=0.18,H=220,v=null,sx=0,sy=0,st=0,sk=0,sp=0,tm=0,pr=1," +
     "h=document.createElement('div');Object.assign(h.style,{position:'fixed',top:'12%',left:'50%'," +
     "transform:'translateX(-50%)',padding:'8px 16px',borderRadius:'20px',background:'rgba(0,0,0,0.75)'," +
     "color:'#fff',fontSize:'15px',fontWeight:'600',fontFamily:'sans-serif',zIndex:'2147483647'," +
@@ -30,6 +30,13 @@ private const val VIDEO_GESTURES_JS =
     "function en(){clearTimeout(tm);if(v&&sp){v.playbackRate=pr;sp=0}sk=0;v=null;hd()}" +
     "document.addEventListener('touchend',en,true);document.addEventListener('touchcancel',en,true)})();"
 
+internal object AttachObserverFingerprint : Fingerprint(
+    definingClass = "Lg7i;",
+    name = "c",
+    returnType = "V",
+    parameters = listOf("Lorg/chromium/content_public/browser/WebContents;"),
+)
+
 internal object DidFinishLoadFingerprint : Fingerprint(
     definingClass = "Lorg/chromium/content/browser/webcontents/WebContentsObserverProxy;",
     name = "didFinishLoadInPrimaryMainFrame",
@@ -51,26 +58,32 @@ val videoGesturesPatch = bytecodePatch(
     default = false,
 ) {
     execute {
-        val method = DidFinishLoadFingerprint.method
-        val insertIndex = method.implementation!!.instructions.size - 1
-
-        method.addInstructions(
-            insertIndex,
+        val attachMethod = AttachObserverFingerprint.method
+        val attachIndex = attachMethod.implementation!!.instructions.size - 1
+        attachMethod.addInstructions(
+            attachIndex,
             """
-                if-eqz p4, :skip_video_js
-                invoke-virtual { p4 }, Lorg/chromium/url/GURL;->k()Ljava/lang/String;
-                move-result-object p4
-                if-eqz p4, :skip_video_js
-                const-string p1, "http"
-                invoke-virtual { p4, p1 }, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
-                move-result p2
-                if-eqz p2, :skip_video_js
+                if-eqz p1, :skip_set_wc
+                check-cast p1, Lorg/chromium/content/browser/webcontents/WebContentsImpl;
+                iget-object p0, p1, Lorg/chromium/content/browser/webcontents/WebContentsImpl;->t:Lorg/chromium/content/browser/webcontents/WebContentsObserverProxy;
+                if-eqz p0, :skip_set_wc
+                iput-object p1, p0, Lg7i;->q:Lorg/chromium/content_public/browser/WebContents;
+                :skip_set_wc
+                return-void
+            """.trimIndent(),
+        )
+
+        val loadMethod = DidFinishLoadFingerprint.method
+        val loadIndex = loadMethod.implementation!!.instructions.size - 1
+        loadMethod.addInstructions(
+            loadIndex,
+            """
                 iget-object p1, p0, Lg7i;->q:Lorg/chromium/content_public/browser/WebContents;
                 if-eqz p1, :skip_video_js
                 const-string p4, "$VIDEO_GESTURES_JS"
                 invoke-interface { p1, p4 }, Lorg/chromium/content_public/browser/WebContents;->H(Ljava/lang/String;)V
                 :skip_video_js
-                nop
+                return-void
             """.trimIndent(),
         )
     }
