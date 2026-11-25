@@ -105,7 +105,7 @@ val longPressSpeedPatch = bytecodePatch(
                 iget v1, p0, Lv81;->n0:F
                 sub-float/2addr v0, v1
                 iget v1, p0, Lv81;->t:F
-                const v2, 0x42400000
+                const v2, 0x41c00000
                 mul-float/2addr v1, v2
                 div-float/2addr v0, v1
                 float-to-int v0, v0
