@@ -11,6 +11,20 @@ internal object PipShouldAttemptFingerprint : Fingerprint(
     parameters = listOf("Z"),
 )
 
+internal object BarePlayerViewReadyFingerprint : Fingerprint(
+    definingClass = "Lv81;",
+    name = "j",
+    returnType = "V",
+    parameters = emptyList(),
+)
+
+internal object BarePlayerHideFingerprint : Fingerprint(
+    definingClass = "Lc81;",
+    name = "k",
+    returnType = "V",
+    parameters = emptyList(),
+)
+
 @Suppress("unused")
 val autoPipPatch = bytecodePatch(
     name = "Auto PiP in fullscreen player",
@@ -50,6 +64,46 @@ val autoPipPatch = bytecodePatch(
                 const/4 v0, 0x0
                 return v0
                 :default_pip_check
+                nop
+            """.trimIndent(),
+        )
+
+        val playerReadyMethod = BarePlayerViewReadyFingerprint.method
+        playerReadyMethod.addInstructions(
+            0,
+            """
+                iget-object v0, p0, Lv81;->q:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
+                if-eqz v0, :skip_pip_on
+                new-instance v1, Landroid/app/PictureInPictureParams${'$'}Builder;
+                invoke-direct { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
+                const/4 v2, 0x1
+                invoke-virtual { v1, v2 }, Landroid/app/PictureInPictureParams${'$'}Builder;->setAutoEnterEnabled(Z)Landroid/app/PictureInPictureParams${'$'}Builder;
+                move-result-object v1
+                invoke-virtual { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
+                move-result-object v1
+                invoke-virtual { v0, v1 }, Landroid/app/Activity;->setPictureInPictureParams(Landroid/app/PictureInPictureParams;)V
+                :skip_pip_on
+                nop
+            """.trimIndent(),
+        )
+
+        val hideMethod = BarePlayerHideFingerprint.method
+        hideMethod.addInstructions(
+            0,
+            """
+                iget-object v0, p0, Lc81;->t:Lv81;
+                if-eqz v0, :skip_pip_off
+                iget-object v0, p0, Lc81;->q:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
+                if-eqz v0, :skip_pip_off
+                new-instance v1, Landroid/app/PictureInPictureParams${'$'}Builder;
+                invoke-direct { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
+                const/4 v2, 0x0
+                invoke-virtual { v1, v2 }, Landroid/app/PictureInPictureParams${'$'}Builder;->setAutoEnterEnabled(Z)Landroid/app/PictureInPictureParams${'$'}Builder;
+                move-result-object v1
+                invoke-virtual { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
+                move-result-object v1
+                invoke-virtual { v0, v1 }, Landroid/app/Activity;->setPictureInPictureParams(Landroid/app/PictureInPictureParams;)V
+                :skip_pip_off
                 nop
             """.trimIndent(),
         )
