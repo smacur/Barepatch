@@ -11,20 +11,6 @@ internal object PipShouldAttemptFingerprint : Fingerprint(
     parameters = listOf("Z"),
 )
 
-internal object BarePlayerShowFingerprint : Fingerprint(
-    definingClass = "Lc81;",
-    name = "j",
-    returnType = "V",
-    parameters = emptyList(),
-)
-
-internal object BarePlayerHideFingerprint : Fingerprint(
-    definingClass = "Lc81;",
-    name = "k",
-    returnType = "V",
-    parameters = emptyList(),
-)
-
 @Suppress("unused")
 val autoPipPatch = bytecodePatch(
     name = "Auto PiP in fullscreen player",
@@ -66,29 +52,6 @@ val autoPipPatch = bytecodePatch(
                 :default_pip_check
                 nop
             """.trimIndent(),
-        )
-
-        val updatePipInstructions = """
-            iget-object v0, p0, Lc81;->q:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
-            if-eqz v0, :skip_pip_refresh
-            invoke-virtual { v0 }, Lkr2;->k2()Lkj6;
-            move-result-object v0
-            if-eqz v0, :skip_pip_refresh
-            invoke-virtual { v0 }, Lkj6;->i()V
-            :skip_pip_refresh
-            nop
-        """.trimIndent()
-
-        val showMethod = BarePlayerShowFingerprint.method
-        showMethod.addInstructions(
-            showMethod.implementation!!.instructions.size - 1,
-            updatePipInstructions,
-        )
-
-        val hideMethod = BarePlayerHideFingerprint.method
-        hideMethod.addInstructions(
-            hideMethod.implementation!!.instructions.size - 1,
-            updatePipInstructions,
         )
     }
 }
