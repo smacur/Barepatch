@@ -1,3 +1,9 @@
+## [1.0.0-dev.11](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.10...v1.0.0-dev.11) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* move 2x release check to static helper to avoid VerifyError ([f94a0b3](https://github.com/czuszuw132/Barepatch/commit/f94a0b3b5143dd45c0cf3180eca1249a662bee83))
+
 ## [1.0.0-dev.10](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.9...v1.0.0-dev.10) (2026-11-25)
 
 ### ✨ New Features
