@@ -1,3 +1,9 @@
+## [1.0.0-dev.9](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.8...v1.0.0-dev.9) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* set setAutoEnterEnabled directly when Bare Player opens and closes ([c9020b6](https://github.com/czuszuw132/Barepatch/commit/c9020b6adae86d53cef1148fa7ebea6c521f0fc7))
+
 ## [1.0.0-dev.8](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.7...v1.0.0-dev.8) (2026-11-25)
 
 ### 🐛 Bug Fixes
