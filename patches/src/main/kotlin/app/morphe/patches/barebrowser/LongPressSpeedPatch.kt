@@ -70,30 +70,52 @@ val longPressSpeedPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        gestureClass.methods.add(onLongPressMethod)
+        val handleReleaseMethod = ImmutableMethod(
+            gestureClass.type,
+            "handle2xRelease",
+            listOf(
+                ImmutableMethodParameter("Lv81;", null, "view"),
+                ImmutableMethodParameter("Landroid/view/MotionEvent;", null, "event"),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(6, emptyList(), null, null),
+        ).toMutable()
 
-        val onTouchMethod = PlayerOnTouchFingerprint.method
-        onTouchMethod.addInstructions(
+        handleReleaseMethod.addInstructions(
             0,
             """
                 iget-byte v0, p0, Lv81;->m0:B
                 const/4 v1, 0x5
-                if-ne v0, v1, :skip_2x_restore
+                if-ne v0, v1, :end_release
                 invoke-virtual { p1 }, Landroid/view/MotionEvent;->getActionMasked()I
                 move-result v0
                 const/4 v1, 0x1
-                if-eq v0, v1, :do_2x_restore
+                if-eq v0, v1, :do_release
                 const/4 v1, 0x3
-                if-ne v0, v1, :skip_2x_restore
-                :do_2x_restore
+                if-ne v0, v1, :end_release
+                :do_release
                 iget-object v0, p0, Lv81;->r:Lc81;
                 const-string v1, "const v=bp.v;if(!v)return null;v.playbackRate=bp.origRate||1;bp.origRate=null;return true;"
                 invoke-static { v1 }, Le81;->a(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v1
                 const/4 v2, 0x0
                 invoke-virtual { v0, v1, v2 }, Lc81;->g(Ljava/lang/String;Z)V
-                :skip_2x_restore
-                nop
+                :end_release
+                return-void
+            """.trimIndent(),
+        )
+
+        gestureClass.methods.add(onLongPressMethod)
+        gestureClass.methods.add(handleReleaseMethod)
+
+        val onTouchMethod = PlayerOnTouchFingerprint.method
+        onTouchMethod.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p1 }, Lt81;->handle2xRelease(Lv81;Landroid/view/MotionEvent;)V
             """.trimIndent(),
         )
     }
