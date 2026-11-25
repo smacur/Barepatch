@@ -1,3 +1,9 @@
+## [1.0.0-dev.2](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.1...v1.0.0-dev.2) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* restrict js injection to http pages and add trailing nop ([d0059b5](https://github.com/czuszuw132/Barepatch/commit/d0059b55a4742f3357455fde588e4b186740ea10))
+
 ## 1.0.0-dev.1 (2026-11-25)
 
 ### ✨ New Features
