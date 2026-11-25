@@ -30,11 +30,18 @@ private const val VIDEO_GESTURES_JS =
     "function en(){clearTimeout(tm);if(v&&sp){v.playbackRate=pr;sp=0}sk=0;v=null;hd()}" +
     "document.addEventListener('touchend',en,true);document.addEventListener('touchcancel',en,true)})();"
 
-internal object DocumentLoadedFingerprint : Fingerprint(
+internal object DidFinishLoadFingerprint : Fingerprint(
     definingClass = "Lorg/chromium/content/browser/webcontents/WebContentsObserverProxy;",
-    name = "documentLoadedInPrimaryMainFrame",
+    name = "didFinishLoadInPrimaryMainFrame",
     returnType = "V",
-    parameters = listOf("Lorg/chromium/content_public/browser/Page;", "I", "I", "I"),
+    parameters = listOf(
+        "Lorg/chromium/content_public/browser/Page;",
+        "I",
+        "I",
+        "Lorg/chromium/url/GURL;",
+        "Z",
+        "I",
+    ),
 )
 
 @Suppress("unused")
@@ -44,17 +51,26 @@ val videoGesturesPatch = bytecodePatch(
     default = false,
 ) {
     execute {
-        val method = DocumentLoadedFingerprint.method
+        val method = DidFinishLoadFingerprint.method
         val insertIndex = method.implementation!!.instructions.size - 1
 
         method.addInstructions(
             insertIndex,
             """
+                if-eqz p4, :skip_video_js
+                invoke-virtual { p4 }, Lorg/chromium/url/GURL;->k()Ljava/lang/String;
+                move-result-object p4
+                if-eqz p4, :skip_video_js
+                const-string p1, "http"
+                invoke-virtual { p4, p1 }, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+                move-result p2
+                if-eqz p2, :skip_video_js
                 iget-object p1, p0, Lg7i;->q:Lorg/chromium/content_public/browser/WebContents;
                 if-eqz p1, :skip_video_js
-                const-string p2, "$VIDEO_GESTURES_JS"
-                invoke-interface { p1, p2 }, Lorg/chromium/content_public/browser/WebContents;->H(Ljava/lang/String;)V
+                const-string p4, "$VIDEO_GESTURES_JS"
+                invoke-interface { p1, p4 }, Lorg/chromium/content_public/browser/WebContents;->H(Ljava/lang/String;)V
                 :skip_video_js
+                nop
             """.trimIndent(),
         )
     }
