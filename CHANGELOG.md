@@ -1,3 +1,9 @@
+## [1.0.0-dev.5](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.4...v1.0.0-dev.5) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* patch native Bare Browser player gestures directly ([02e508d](https://github.com/czuszuw132/Barepatch/commit/02e508dc1d9f68c2d8fb7e3cdcdad0617afd5d41))
+
 ## [1.0.0-dev.4](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.3...v1.0.0-dev.4) (2026-11-25)
 
 ### 🐛 Bug Fixes
