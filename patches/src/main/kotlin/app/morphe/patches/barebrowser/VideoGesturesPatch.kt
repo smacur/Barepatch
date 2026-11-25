@@ -63,6 +63,7 @@ val videoGesturesPatch = bytecodePatch(
         attachMethod.addInstructions(
             attachIndex,
             """
+                iget-object p1, p0, Lg7i;->q:Lorg/chromium/content_public/browser/WebContents;
                 if-eqz p1, :skip_set_wc
                 check-cast p1, Lorg/chromium/content/browser/webcontents/WebContentsImpl;
                 iget-object p0, p1, Lorg/chromium/content/browser/webcontents/WebContentsImpl;->t:Lorg/chromium/content/browser/webcontents/WebContentsObserverProxy;
