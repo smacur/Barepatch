@@ -1,3 +1,9 @@
+## [1.0.0-dev.4](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.3...v1.0.0-dev.4) (2026-11-25)
+
+### 🐛 Bug Fixes
+
+* read WebContents from this.q instead of reused p1 register ([a5f8f73](https://github.com/czuszuw132/Barepatch/commit/a5f8f73adbe4e1cb66b70f1b4c97dada74f06beb))
+
 ## [1.0.0-dev.3](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.2...v1.0.0-dev.3) (2026-11-25)
 
 ### 🐛 Bug Fixes
