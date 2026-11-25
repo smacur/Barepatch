@@ -1,3 +1,9 @@
+## [1.0.0-dev.10](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.9...v1.0.0-dev.10) (2026-11-25)
+
+### ✨ New Features
+
+* add long-press 2x speed patch for Bare Browser fullscreen player ([69cbfe3](https://github.com/czuszuw132/Barepatch/commit/69cbfe38d7220af6f95e69b50840ddeeb967e43f))
+
 ## [1.0.0-dev.9](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.8...v1.0.0-dev.9) (2026-11-25)
 
 ### 🐛 Bug Fixes

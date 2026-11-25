@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.9** (`dev`) · **3 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.10** (`dev`) · **4 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,3 +20,4 @@
 |---|---|
 | **Auto PiP in fullscreen player** | Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player. |
 | **Better video gestures** | Makes Bare Browser fullscreen player scrubbing 2x full-video range and ultra-responsive. |
+| **Long press for 2x speed** | Hold anywhere on the Bare Browser fullscreen player to play at 2x speed, release to restore. |
