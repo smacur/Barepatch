@@ -42,8 +42,6 @@ val videoGesturesPatch = bytecodePatch(
     name = "Better video gestures",
     description = "Adds responsive full-video fast seek and 2x speed on edge hold.",
 ) {
-    compatibleWith("org.barebrowser")
-
     execute {
         val method = DocumentLoadedFingerprint.method
         val insertIndex = method.implementation!!.instructions.size - 1
