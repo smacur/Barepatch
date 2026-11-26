@@ -8,9 +8,11 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -20,6 +22,12 @@ internal object IncognitoModelInitFingerprint : Fingerprint(
     name = "c",
     returnType = "V",
     parameters = emptyList(),
+)
+
+internal object TabModelImplInitFingerprint : Fingerprint(
+    definingClass = "Ledf;",
+    name = "<init>",
+    returnType = "V",
 )
 
 internal object TabModelSelectorInitFingerprint : Fingerprint(
@@ -34,6 +42,13 @@ internal object UndoBarPendingClosureFingerprint : Fingerprint(
     name = "r",
     returnType = "V",
     parameters = listOf("Ljava/util/ArrayList;", "Z", "I"),
+)
+
+internal object SnackbarShowFingerprint : Fingerprint(
+    definingClass = "Ltke;",
+    name = "l",
+    returnType = "V",
+    parameters = listOf("Lhke;"),
 )
 
 @Suppress("unused")
@@ -61,6 +76,48 @@ val incognitoUndoPatch = bytecodePatch(
                     const/16 v$lastArgReg, 0x1
                 """.trimIndent(),
             )
+        }
+
+        val edfMethod = TabModelImplInitFingerprint.method
+        val edfInstructions = edfMethod.implementation!!.instructions
+        val isOffTheRecordIndex = edfInstructions.indexOfFirst { instruction ->
+            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == "Lorg/chromium/chrome/browser/profiles/Profile;" && it.name == "i"
+                } == true
+        }
+
+        if (isOffTheRecordIndex != -1) {
+            val moveResultIndex = isOffTheRecordIndex + 1
+            val reg = (edfInstructions[moveResultIndex] as OneRegisterInstruction).registerA
+            edfMethod.addInstructions(
+                moveResultIndex + 1,
+                """
+                    const/4 v$reg, 0x0
+                """.trimIndent(),
+            )
+        }
+
+        val snackbarMethod = SnackbarShowFingerprint.method
+        val snackbarInstructions = snackbarMethod.implementation!!.instructions
+        val prefStringIndex = snackbarInstructions.indexOfFirst { instruction ->
+            instruction.opcode == Opcode.CONST_STRING &&
+                ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string == "Bare.Appearance.Snackbars"
+        }
+
+        if (prefStringIndex != -1) {
+            val moveResultIndex = (prefStringIndex until snackbarInstructions.size).firstOrNull { idx ->
+                snackbarInstructions[idx].opcode == Opcode.MOVE_RESULT
+            }
+            if (moveResultIndex != null) {
+                val reg = (snackbarInstructions[moveResultIndex] as OneRegisterInstruction).registerA
+                snackbarMethod.addInstructions(
+                    moveResultIndex + 1,
+                    """
+                        const/4 v$reg, 0x1
+                    """.trimIndent(),
+                )
+            }
         }
 
         val selectorClass = TabModelSelectorInitFingerprint.classDef
