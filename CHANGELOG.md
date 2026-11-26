@@ -1,3 +1,9 @@
+## [1.0.0-dev.20](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.19...v1.0.0-dev.20) (2026-11-26)
+
+### 🐛 Bug Fixes
+
+* send video URL directly to Web Video Caster ([1573479](https://github.com/smacur/Barepatch/commit/1573479ef917abbaa8f82609cc9c01d68480f176))
+
 ## [1.0.0-dev.19](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.18...v1.0.0-dev.19) (2026-11-26)
 
 ### 🐛 Bug Fixes

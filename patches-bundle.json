@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-26T12:41:03",
-  "description": "## [1.0.0-dev.19](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.18...v1.0.0-dev.19) (2026-11-26)\n\n### 🐛 Bug Fixes\n\n* open Android Cast / Samsung Smart View from Cast button ([8671fa4](https://github.com/smacur/Barepatch/commit/8671fa48324539139e41db24433df07245bafa92))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.19/patches-1.0.0-dev.19.mpp",
+  "created_at": "2026-11-26T12:53:12",
+  "description": "## [1.0.0-dev.20](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.19...v1.0.0-dev.20) (2026-11-26)\n\n### 🐛 Bug Fixes\n\n* send video URL directly to Web Video Caster ([1573479](https://github.com/smacur/Barepatch/commit/1573479ef917abbaa8f82609cc9c01d68480f176))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.20/patches-1.0.0-dev.20.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.19"
+  "version": "1.0.0-dev.20"
 }
