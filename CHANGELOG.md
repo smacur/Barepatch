@@ -1,3 +1,9 @@
+## [1.0.0-dev.21](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.20...v1.0.0-dev.21) (2026-11-26)
+
+### 🐛 Bug Fixes
+
+* rename Callback method to onResult ([c658ea6](https://github.com/smacur/Barepatch/commit/c658ea6121030dee98b4481aed3944108558b952))
+
 ## [1.0.0-dev.20](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.19...v1.0.0-dev.20) (2026-11-26)
 
 ### 🐛 Bug Fixes

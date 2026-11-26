@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-26T12:53:12",
-  "description": "## [1.0.0-dev.20](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.19...v1.0.0-dev.20) (2026-11-26)\n\n### 🐛 Bug Fixes\n\n* send video URL directly to Web Video Caster ([1573479](https://github.com/smacur/Barepatch/commit/1573479ef917abbaa8f82609cc9c01d68480f176))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.20/patches-1.0.0-dev.20.mpp",
+  "created_at": "2026-11-26T13:00:08",
+  "description": "## [1.0.0-dev.21](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.20...v1.0.0-dev.21) (2026-11-26)\n\n### 🐛 Bug Fixes\n\n* rename Callback method to onResult ([c658ea6](https://github.com/smacur/Barepatch/commit/c658ea6121030dee98b4481aed3944108558b952))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.21/patches-1.0.0-dev.21.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.20"
+  "version": "1.0.0-dev.21"
 }
