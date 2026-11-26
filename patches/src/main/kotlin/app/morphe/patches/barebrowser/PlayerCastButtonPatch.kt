@@ -19,7 +19,7 @@ internal object PlayerLayoutBarsFingerprint : Fingerprint(
 @Suppress("unused")
 val playerCastButtonPatch = bytecodePatch(
     name = "Cast button in fullscreen player",
-    description = "Adds a Cast button to the Bare Browser fullscreen player top bar using native Remote Playback API.",
+    description = "Adds a Cast button to the Bare Browser fullscreen player top bar that opens Android Cast / Samsung Smart View.",
     default = false,
 ) {
     execute {
@@ -40,23 +40,33 @@ val playerCastButtonPatch = bytecodePatch(
             ImmutableMethodImplementation(6, emptyList(), null, null),
         ).toMutable()
 
-        val castJs =
-            "const v=bp.v;if(!v)return null;v.disableRemotePlayback=false;" +
-                "v.removeAttribute('disableremoteplayback');" +
-                "if(v.remote&&v.remote.prompt){v.remote.prompt().catch(()=>{});}return true;"
-
         onClickMethod.addInstructions(
             0,
             """
-                const-string v0, "Cast"
-                invoke-virtual { p0, v0 }, Lv81;->o(Ljava/lang/String;)V
-                iget-object v0, p0, Lv81;->r:Lc81;
+                iget-object v0, p0, Lv81;->q:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
                 if-eqz v0, :end_click
-                const-string v1, "$castJs"
-                invoke-static { v1 }, Le81;->a(Ljava/lang/String;)Ljava/lang/String;
+                invoke-virtual { v0 }, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
                 move-result-object v1
-                const/4 v2, 0x1
-                invoke-virtual { v0, v1, v2 }, Lc81;->g(Ljava/lang/String;Z)V
+                new-instance v2, Landroid/content/Intent;
+                const-string v3, "android.settings.CAST_SETTINGS"
+                invoke-direct { v2, v3 }, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+                invoke-virtual { v2, v1 }, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
+                move-result-object v3
+                if-nez v3, :launch
+                const-string v3, "com.samsung.android.smartmirroring"
+                invoke-virtual { v1, v3 }, Landroid/content/pm/PackageManager;->getLaunchIntentForPackage(Ljava/lang/String;)Landroid/content/Intent;
+                move-result-object v2
+                if-nez v2, :launch
+                new-instance v2, Landroid/content/Intent;
+                const-string v3, "android.settings.WIFI_DISPLAY_SETTINGS"
+                invoke-direct { v2, v3 }, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+                invoke-virtual { v2, v1 }, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
+                move-result-object v3
+                if-eqz v3, :end_click
+                :launch
+                const/high16 v3, 0x10000000
+                invoke-virtual { v2, v3 }, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+                invoke-virtual { v0, v2 }, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
                 :end_click
                 return-void
             """.trimIndent(),
