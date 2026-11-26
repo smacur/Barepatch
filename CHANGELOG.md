@@ -1,3 +1,9 @@
+## [1.0.0-dev.15](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.14...v1.0.0-dev.15) (2026-11-26)
+
+### 🐛 Bug Fixes
+
+* trigger release for incognito undo patch ([c1deca7](https://github.com/smacur/Barepatch/commit/c1deca7968b64cc85ad3f8820490c7116e62c94c))
+
 ## [1.0.0-dev.14](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.13...v1.0.0-dev.14) (2026-11-26)
 
 ### ✨ New Features
