@@ -1,3 +1,9 @@
+## [1.0.0-dev.19](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.18...v1.0.0-dev.19) (2026-11-26)
+
+### 🐛 Bug Fixes
+
+* open Android Cast / Samsung Smart View from Cast button ([8671fa4](https://github.com/smacur/Barepatch/commit/8671fa48324539139e41db24433df07245bafa92))
+
 ## [1.0.0-dev.18](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.17...v1.0.0-dev.18) (2026-11-26)
 
 ### 🐛 Bug Fixes
