@@ -69,7 +69,7 @@ val playerCastButtonPatch = bytecodePatch(
 
         val onResultMethod = ImmutableMethod(
             playerClass.type,
-            "v",
+            "onResult",
             listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "result")),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
