@@ -1,3 +1,9 @@
+## [1.0.0-dev.17](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.16...v1.0.0-dev.17) (2026-11-26)
+
+### ✨ New Features
+
+* add Cast button to fullscreen player ([bbd722a](https://github.com/smacur/Barepatch/commit/bbd722ad11cd6e134843dd9bd5b5301394190ed6))
+
 ## [1.0.0-dev.16](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.15...v1.0.0-dev.16) (2026-11-26)
 
 ### ✨ New Features

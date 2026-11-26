@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.16",
+  "version": "1.0.0-dev.17",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
@@ -13,6 +13,14 @@
     {
       "name": "Better video gestures",
       "description": "Makes Bare Browser fullscreen player scrubbing 2x full-video range and ultra-responsive.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Cast button in fullscreen player",
+      "description": "Adds a Cast button to the Bare Browser fullscreen player top bar using native Remote Playback API.",
       "default": false,
       "category": null,
       "compatiblePackages": null,

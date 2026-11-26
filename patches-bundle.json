@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-26T09:02:21",
-  "description": "## [1.0.0-dev.16](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.15...v1.0.0-dev.16) (2026-11-26)\n\n### ✨ New Features\n\n* redirect new tabs to custom homepage URL ([0a3ad8b](https://github.com/smacur/Barepatch/commit/0a3ad8bab605b122daf90529e7ca98dfae43bcd4))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.16/patches-1.0.0-dev.16.mpp",
+  "created_at": "2026-11-26T09:16:01",
+  "description": "## [1.0.0-dev.17](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.16...v1.0.0-dev.17) (2026-11-26)\n\n### ✨ New Features\n\n* add Cast button to fullscreen player ([bbd722a](https://github.com/smacur/Barepatch/commit/bbd722ad11cd6e134843dd9bd5b5301394190ed6))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.17/patches-1.0.0-dev.17.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.16"
+  "version": "1.0.0-dev.17"
 }
