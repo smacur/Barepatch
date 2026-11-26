@@ -1,3 +1,10 @@
+## [1.0.0-dev.18](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.17...v1.0.0-dev.18) (2026-11-26)
+
+### 🐛 Bug Fixes
+
+* clear disableRemotePlayback before Cast prompt ([1d4dd51](https://github.com/smacur/Barepatch/commit/1d4dd516aba88e281ca49858112aedf0a682a553))
+* repair syntax in PlayerCastButtonPatch ([be920fe](https://github.com/smacur/Barepatch/commit/be920fe09ca01435e1a332e7263797400929279b))
+
 ## [1.0.0-dev.17](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.16...v1.0.0-dev.17) (2026-11-26)
 
 ### ✨ New Features

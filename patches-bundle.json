@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-26T09:16:01",
-  "description": "## [1.0.0-dev.17](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.16...v1.0.0-dev.17) (2026-11-26)\n\n### ✨ New Features\n\n* add Cast button to fullscreen player ([bbd722a](https://github.com/smacur/Barepatch/commit/bbd722ad11cd6e134843dd9bd5b5301394190ed6))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.17/patches-1.0.0-dev.17.mpp",
+  "created_at": "2026-11-26T12:32:53",
+  "description": "## [1.0.0-dev.18](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.17...v1.0.0-dev.18) (2026-11-26)\n\n### 🐛 Bug Fixes\n\n* clear disableRemotePlayback before Cast prompt ([1d4dd51](https://github.com/smacur/Barepatch/commit/1d4dd516aba88e281ca49858112aedf0a682a553))\n* repair syntax in PlayerCastButtonPatch ([be920fe](https://github.com/smacur/Barepatch/commit/be920fe09ca01435e1a332e7263797400929279b))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.18/patches-1.0.0-dev.18.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.17"
+  "version": "1.0.0-dev.18"
 }
