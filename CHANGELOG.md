@@ -1,3 +1,9 @@
+## [1.0.0-dev.16](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.15...v1.0.0-dev.16) (2026-11-26)
+
+### ✨ New Features
+
+* redirect new tabs to custom homepage URL ([0a3ad8b](https://github.com/smacur/Barepatch/commit/0a3ad8bab605b122daf90529e7ca98dfae43bcd4))
+
 ## [1.0.0-dev.15](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.14...v1.0.0-dev.15) (2026-11-26)
 
 ### 🐛 Bug Fixes

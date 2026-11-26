@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-26T08:44:21",
-  "description": "## [1.0.0-dev.15](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.14...v1.0.0-dev.15) (2026-11-26)\n\n### 🐛 Bug Fixes\n\n* trigger release for incognito undo patch ([c1deca7](https://github.com/smacur/Barepatch/commit/c1deca7968b64cc85ad3f8820490c7116e62c94c))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.15/patches-1.0.0-dev.15.mpp",
+  "created_at": "2026-11-26T09:02:21",
+  "description": "## [1.0.0-dev.16](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.15...v1.0.0-dev.16) (2026-11-26)\n\n### ✨ New Features\n\n* redirect new tabs to custom homepage URL ([0a3ad8b](https://github.com/smacur/Barepatch/commit/0a3ad8bab605b122daf90529e7ca98dfae43bcd4))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.16/patches-1.0.0-dev.16.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.15"
+  "version": "1.0.0-dev.16"
 }

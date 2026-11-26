@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.15** (`dev`) · **5 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.16** (`dev`) · **6 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,5 +20,6 @@
 |---|---|
 | **Auto PiP in fullscreen player** | Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player. |
 | **Better video gestures** | Makes Bare Browser fullscreen player scrubbing 2x full-video range and ultra-responsive. |
+| **Custom New Tab URL from Homepage** | Redirects new tabs to the custom homepage URL configured in Bare Browser settings. |
 | **Long press for 2x-5x speed** | Hold on Bare Browser fullscreen player for 2x speed and slide right to ramp up to 5x, release to restore. |
 | **Undo close tab (Regular &amp; Incognito)** | Shows the Undo snackbar when closing tabs in both Regular and Incognito modes. |

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.15",
+  "version": "1.0.0-dev.16",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
@@ -13,6 +13,14 @@
     {
       "name": "Better video gestures",
       "description": "Makes Bare Browser fullscreen player scrubbing 2x full-video range and ultra-responsive.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Custom New Tab URL from Homepage",
+      "description": "Redirects new tabs to the custom homepage URL configured in Bare Browser settings.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
