@@ -1,3 +1,9 @@
+## [1.0.0-dev.14](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.13...v1.0.0-dev.14) (2026-11-26)
+
+### ✨ New Features
+
+* attach undo close tab observer to both regular and incognito models ([4dba7af](https://github.com/smacur/Barepatch/commit/4dba7af95abceb8c496723196d9a542f55452da1))
+
 ## [1.0.0-dev.13](https://github.com/czuszuw132/Barepatch/compare/v1.0.0-dev.12...v1.0.0-dev.13) (2026-11-25)
 
 ### 🐛 Bug Fixes

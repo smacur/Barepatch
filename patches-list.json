@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.13",
+  "version": "1.0.0-dev.14",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
@@ -55,6 +55,14 @@
     {
       "name": "Long press for 2x-5x speed",
       "description": "Hold on Bare Browser fullscreen player for 2x speed and slide right to ramp up to 5x, release to restore.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Undo close tab (Regular & Incognito)",
+      "description": "Shows the Undo snackbar when closing tabs in both Regular and Incognito modes.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
