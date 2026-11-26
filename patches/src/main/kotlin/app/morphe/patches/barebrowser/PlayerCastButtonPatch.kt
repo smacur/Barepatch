@@ -19,7 +19,7 @@ internal object PlayerLayoutBarsFingerprint : Fingerprint(
 @Suppress("unused")
 val playerCastButtonPatch = bytecodePatch(
     name = "Cast button in fullscreen player",
-    description = "Adds a Cast button to the Bare Browser fullscreen player top bar that opens Android Cast / Samsung Smart View.",
+    description = "Adds a Cast button to the Bare Browser fullscreen player top bar that sends the video URL directly to Web Video Caster (with fallback to BubbleUPnP or share menu).",
     default = false,
 ) {
     execute {
@@ -28,6 +28,14 @@ val playerCastButtonPatch = bytecodePatch(
         if (!playerClass.interfaces.contains("Landroid/view/View\$OnClickListener;")) {
             playerClass.interfaces.add("Landroid/view/View\$OnClickListener;")
         }
+        if (!playerClass.interfaces.contains("Lorg/chromium/base/Callback;")) {
+            playerClass.interfaces.add("Lorg/chromium/base/Callback;")
+        }
+
+        val extractUrlJs =
+            "const v=bp.v;if(!v)return location.href;" +
+                "const u=v.currentSrc||v.src||'';" +
+                "return (u&&!u.startsWith('blob:'))?u:location.href;"
 
         val onClickMethod = ImmutableMethod(
             playerClass.type,
@@ -37,37 +45,91 @@ val playerCastButtonPatch = bytecodePatch(
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
             null,
             null,
-            ImmutableMethodImplementation(6, emptyList(), null, null),
+            ImmutableMethodImplementation(8, emptyList(), null, null),
         ).toMutable()
 
         onClickMethod.addInstructions(
             0,
             """
-                iget-object v0, p0, Lv81;->q:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
+                iget-object v0, p0, Lv81;->r:Lc81;
                 if-eqz v0, :end_click
-                invoke-virtual { v0 }, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
-                move-result-object v1
-                new-instance v2, Landroid/content/Intent;
-                const-string v3, "android.settings.CAST_SETTINGS"
-                invoke-direct { v2, v3 }, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
-                invoke-virtual { v2, v1 }, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
+                iget-object v1, v0, Lc81;->v:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v1, :end_click
+                iget v2, v0, Lc81;->w:I
+                const-string v3, "$extractUrlJs"
+                invoke-static { v3 }, Le81;->a(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v3
-                if-nez v3, :launch
-                const-string v3, "com.samsung.android.smartmirroring"
-                invoke-virtual { v1, v3 }, Landroid/content/pm/PackageManager;->getLaunchIntentForPackage(Ljava/lang/String;)Landroid/content/Intent;
-                move-result-object v2
-                if-nez v2, :launch
+                const/4 v4, 0x0
+                move-object v5, p0
+                invoke-static { v1, v2, v3, v4, v5 }, Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;->b(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
+                :end_click
+                return-void
+            """.trimIndent(),
+        )
+
+        val onResultMethod = ImmutableMethod(
+            playerClass.type,
+            "v",
+            listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "result")),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
+            null,
+            null,
+            ImmutableMethodImplementation(8, emptyList(), null, null),
+        ).toMutable()
+
+        onResultMethod.addInstructions(
+            0,
+            """
+                instance-of v0, p1, Ljava/lang/String;
+                if-eqz v0, :end_cb
+                check-cast p1, Ljava/lang/String;
+                const-string v0, "\""
+                const-string v1, ""
+                invoke-virtual { p1, v0, v1 }, Ljava/lang/String;->replace(Ljava/lang/CharSequence;Ljava/lang/CharSequence;)Ljava/lang/String;
+                move-result-object v0
+                invoke-virtual { v0 }, Ljava/lang/String;->trim()Ljava/lang/String;
+                move-result-object v0
+                invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
+                move-result v1
+                if-nez v1, :end_cb
+                const-string v1, "null"
+                invoke-virtual { v0, v1 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                move-result v1
+                if-nez v1, :end_cb
+                iget-object v1, p0, Lv81;->q:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
+                if-eqz v1, :end_cb
+                invoke-virtual { v1 }, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
+                move-result-object v4
                 new-instance v2, Landroid/content/Intent;
-                const-string v3, "android.settings.WIFI_DISPLAY_SETTINGS"
+                const-string v3, "android.intent.action.SEND"
                 invoke-direct { v2, v3 }, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
-                invoke-virtual { v2, v1 }, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
-                move-result-object v3
-                if-eqz v3, :end_click
-                :launch
+                const-string v3, "text/plain"
+                invoke-virtual { v2, v3 }, Landroid/content/Intent;->setType(Ljava/lang/String;)Landroid/content/Intent;
+                const-string v3, "android.intent.extra.TEXT"
+                invoke-virtual { v2, v3, v0 }, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
                 const/high16 v3, 0x10000000
                 invoke-virtual { v2, v3 }, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
-                invoke-virtual { v0, v2 }, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
-                :end_click
+                const-string v3, "com.instantbits.cast.webvideo"
+                invoke-virtual { v2, v3 }, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+                invoke-virtual { v2, v4 }, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
+                move-result-object v3
+                if-nez v3, :launch
+                const-string v3, "com.bubblesoft.android.bubbleupnp"
+                invoke-virtual { v2, v3 }, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+                invoke-virtual { v2, v4 }, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
+                move-result-object v3
+                if-nez v3, :launch
+                const/4 v3, 0x0
+                invoke-virtual { v2, v3 }, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
+                const-string v3, "Cast"
+                invoke-static { v2, v3 }, Landroid/content/Intent;->createChooser(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;
+                move-result-object v2
+                const/high16 v3, 0x10000000
+                invoke-virtual { v2, v3 }, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
+                :launch
+                invoke-virtual { v1, v2 }, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+                :end_cb
                 return-void
             """.trimIndent(),
         )
@@ -123,6 +185,7 @@ val playerCastButtonPatch = bytecodePatch(
         )
 
         playerClass.methods.add(onClickMethod)
+        playerClass.methods.add(onResultMethod)
         playerClass.methods.add(addCastButtonMethod)
 
         val layoutBarsMethod = PlayerLayoutBarsFingerprint.method
