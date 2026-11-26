@@ -4,6 +4,16 @@
 
 * use ACTION_VIEW for direct video streams in Cast button ([0d9b2d5](https://github.com/smacur/Barepatch/commit/0d9b2d5e56f2408ff286f5ad678279d55e7b6375))
 
+### 🐛 Bug Fixes
+
+* trigger release build ([2e11378](https://github.com/smacur/Barepatch/commit/2e113789f1f6fbfe9201495b1055c340f0581148))
+
+## [1.0.0-dev.22](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.21...v1.0.0-dev.22) (2026-11-26)
+
+### ✨ New Features
+
+* use ACTION_VIEW for direct video streams in Cast button ([0d9b2d5](https://github.com/smacur/Barepatch/commit/0d9b2d5e56f2408ff286f5ad678279d55e7b6375))
+
 ## [1.0.0-dev.21](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.20...v1.0.0-dev.21) (2026-11-26)
 
 ### 🐛 Bug Fixes
