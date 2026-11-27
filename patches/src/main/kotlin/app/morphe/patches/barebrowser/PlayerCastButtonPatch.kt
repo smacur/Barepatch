@@ -19,7 +19,7 @@ internal object PlayerLayoutBarsFingerprint : Fingerprint(
 @Suppress("unused")
 val playerCastButtonPatch = bytecodePatch(
     name = "Cast button in fullscreen player",
-    description = "Adds a Cast button to the Bare Browser fullscreen player top bar using native Cast SDK, page Cast button, or Remote Playback API.",
+    description = "Adds a Cast button to the Bare Browser fullscreen player top bar using Chromium's native Remote Playback API.",
     default = false,
 ) {
     execute {
@@ -33,20 +33,14 @@ val playerCastButtonPatch = bytecodePatch(
         }
 
         val castJs =
-            "try{if(window.cast&&cast.framework&&cast.framework.CastContext){" +
-                "cast.framework.CastContext.getInstance().requestSession()" +
-                ".catch(e=>alert('CastSDK: '+e));return 'Cast SDK';}}catch(e){}" +
-                "const sels=['google-cast-launcher','.ytp-remote-button'," +
-                "'button[aria-label*=Cast i]','button[aria-label*=Prześlij i]'," +
-                "'button[title*=Cast i]','button[title*=Prześlij i]'," +
-                "'[class*=cast-button i]','[class*=chromecast i]'];" +
-                "for(const s of sels){const b=document.querySelector(s);" +
-                "if(b){b.click();return 'DOM Cast';}}" +
-                "const v=bp.v;if(!v)return 'No video';" +
+            "const v=bp.v;if(!v)return 'No video';" +
                 "v.disableRemotePlayback=false;v.removeAttribute('disableremoteplayback');" +
-                "if(v.remote&&v.remote.prompt){" +
-                "v.remote.prompt().catch(e=>alert('Remote err: '+(e&&e.name?e.name+': '+e.message:e)));" +
-                "return 'Remote: '+(v.currentSrc&&v.currentSrc.startsWith('blob:')?'blob':'src');}" +
+                "if(v.remote&&typeof v.remote.prompt==='function'){" +
+                "v.remote.prompt().catch(e=>{" +
+                "if(e&&e.name==='AbortError')return;" +
+                "alert('Remote: '+(e&&e.name?e.name+': '+e.message:e)+' | src='+(v.currentSrc||v.src||'none').slice(0,50));" +
+                "});" +
+                "return 'Cast';}" +
                 "return 'No remote API';"
 
         val onClickMethod = ImmutableMethod(
