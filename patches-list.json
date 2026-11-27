@@ -20,7 +20,7 @@
     },
     {
       "name": "Cast button in fullscreen player",
-      "description": "Adds a Cast button to the Bare Browser fullscreen player top bar that sends the video URL directly to Web Video Caster (with fallback to BubbleUPnP or share menu).",
+      "description": "Adds a Cast button to the Bare Browser fullscreen player top bar using native Cast SDK, page Cast button, or Remote Playback API.",
       "default": false,
       "category": null,
       "compatiblePackages": null,

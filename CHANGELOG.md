@@ -1,3 +1,15 @@
+## [1.0.0-dev.22](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.21...v1.0.0-dev.22) (2026-11-27)
+
+### ✨ New Features
+
+* use ACTION_VIEW for direct video streams in Cast button ([0d9b2d5](https://github.com/smacur/Barepatch/commit/0d9b2d5e56f2408ff286f5ad678279d55e7b6375))
+
+### 🐛 Bug Fixes
+
+* clean PlayerCastButtonPatch with ACTION_VIEW and prefix validation ([573a5c1](https://github.com/smacur/Barepatch/commit/573a5c11e6a32d492d742104333e6a33ac917d40))
+* Enhance Cast button functionality in player patch ([c18ab15](https://github.com/smacur/Barepatch/commit/c18ab1507731e2f2675f29db1710cb3c4b7601ef))
+* trigger release build ([2e11378](https://github.com/smacur/Barepatch/commit/2e113789f1f6fbfe9201495b1055c340f0581148))
+
 ## [1.0.0-dev.22](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.21...v1.0.0-dev.22) (2026-11-26)
 
 ### ✨ New Features
