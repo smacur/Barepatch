@@ -1,3 +1,9 @@
+## [1.0.0-dev.24](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.23...v1.0.0-dev.24) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* show seekbar only on swipe scrubbing, not double tap ([21f1ec1](https://github.com/smacur/Barepatch/commit/21f1ec1e4ef1c42f8f43d4da5909d869d5af2376))
+
 ## [1.0.0-dev.23](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.22...v1.0.0-dev.23) (2026-11-27)
 
 ### ✨ New Features
