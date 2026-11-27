@@ -1,3 +1,9 @@
+## [1.0.0-dev.28](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.27...v1.0.0-dev.28) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* support Cast SDK v1, Presentation API, and visible Cast buttons ([4570025](https://github.com/smacur/Barepatch/commit/457002542c146e10734ff51b82d2ed4cf4494469))
+
 ## [1.0.0-dev.27](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.26...v1.0.0-dev.27) (2026-11-27)
 
 ### 🐛 Bug Fixes

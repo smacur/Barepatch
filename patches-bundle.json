@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-27T08:55:03",
-  "description": "## [1.0.0-dev.27](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.26...v1.0.0-dev.27) (2026-11-27)\n\n### 🐛 Bug Fixes\n\n* call native remote.prompt directly with user gesture ([88c1303](https://github.com/smacur/Barepatch/commit/88c1303a258723a7e641678fe1afbaa4c0c2ad01))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.27/patches-1.0.0-dev.27.mpp",
+  "created_at": "2026-11-27T09:10:06",
+  "description": "## [1.0.0-dev.28](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.27...v1.0.0-dev.28) (2026-11-27)\n\n### 🐛 Bug Fixes\n\n* support Cast SDK v1, Presentation API, and visible Cast buttons ([4570025](https://github.com/smacur/Barepatch/commit/457002542c146e10734ff51b82d2ed4cf4494469))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.28/patches-1.0.0-dev.28.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.27"
+  "version": "1.0.0-dev.28"
 }

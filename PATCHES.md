@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.27** (`dev`) · **8 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.28** (`dev`) · **8 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -20,7 +20,7 @@
 |---|---|
 | **Auto PiP in fullscreen player** | Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player. |
 | **Better video gestures** | Makes Bare Browser fullscreen player scrubbing 2x full-video range, ultra-responsive, and reveals the seekbar while scrubbing. |
-| **Cast button in fullscreen player** | Adds a Cast button to the Bare Browser fullscreen player top bar using Chromium's native Remote Playback API. |
+| **Cast button in fullscreen player** | Adds a native Cast button to the Bare Browser fullscreen player top bar supporting Cast SDK v1/v3, Presentation API, visible player Cast buttons, and Remote Playback. |
 | **Custom New Tab URL from Homepage** | Redirects new tabs to the custom homepage URL configured in Bare Browser settings. |
 | **Hide fullscreen notification** | Hides the fullscreen mode exit instruction snackbar in Bare Browser. |
 | **Long press for 2x-5x speed** | Hold on Bare Browser fullscreen player for 2x speed and slide right to ramp up to 5x, release to restore. |
