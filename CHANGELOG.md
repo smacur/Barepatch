@@ -1,3 +1,9 @@
+## [1.0.0-dev.26](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.25...v1.0.0-dev.26) (2026-11-27)
+
+### ✨ New Features
+
+* add HideFullscreenNotificationPatch ([583bba7](https://github.com/smacur/Barepatch/commit/583bba791471a8a769d77173d89eec681f601266))
+
 ## [1.0.0-dev.25](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.24...v1.0.0-dev.25) (2026-11-27)
 
 ### 🐛 Bug Fixes

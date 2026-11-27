@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-27T07:54:46",
-  "description": "## [1.0.0-dev.25](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.24...v1.0.0-dev.25) (2026-11-27)\n\n### 🐛 Bug Fixes\n\n* keep long-press 2x speed and badge active while holding ([f070fb1](https://github.com/smacur/Barepatch/commit/f070fb117cae8a98d161ee09e3fa5653e8c05419))\n* paste complete LongPressSpeedPatch.kt ([6ae8e26](https://github.com/smacur/Barepatch/commit/6ae8e2663dc159c483b7f40b741d7328ede340f9))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.25/patches-1.0.0-dev.25.mpp",
+  "created_at": "2026-11-27T08:44:20",
+  "description": "## [1.0.0-dev.26](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.25...v1.0.0-dev.26) (2026-11-27)\n\n### ✨ New Features\n\n* add HideFullscreenNotificationPatch ([583bba7](https://github.com/smacur/Barepatch/commit/583bba791471a8a769d77173d89eec681f601266))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.26/patches-1.0.0-dev.26.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.25"
+  "version": "1.0.0-dev.26"
 }
