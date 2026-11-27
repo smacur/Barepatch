@@ -1,3 +1,9 @@
+## [1.0.0-dev.23](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.22...v1.0.0-dev.23) (2026-11-27)
+
+### ✨ New Features
+
+* show seekbar during swipe and double-tap seeking ([070e121](https://github.com/smacur/Barepatch/commit/070e1214cdd3831d7f99cbd1582187cebf8c2656))
+
 ## [1.0.0-dev.22](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.21...v1.0.0-dev.22) (2026-11-27)
 
 ### ✨ New Features

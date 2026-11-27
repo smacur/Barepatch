@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.22",
+  "version": "1.0.0-dev.23",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
@@ -12,7 +12,7 @@
     },
     {
       "name": "Better video gestures",
-      "description": "Makes Bare Browser fullscreen player scrubbing 2x full-video range and ultra-responsive.",
+      "description": "Makes Bare Browser fullscreen player scrubbing 2x full-video range, ultra-responsive, and reveals the seekbar while seeking.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
