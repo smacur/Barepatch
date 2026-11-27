@@ -32,17 +32,10 @@ internal object PlayerScrubThrottleFingerprint : Fingerprint(
     parameters = listOf("D"),
 )
 
-internal object PlayerStepSeekFingerprint : Fingerprint(
-    definingClass = "Lv81;",
-    name = "r",
-    returnType = "V",
-    parameters = listOf("I"),
-)
-
 @Suppress("unused")
 val videoGesturesPatch = bytecodePatch(
     name = "Better video gestures",
-    description = "Makes Bare Browser fullscreen player scrubbing 2x full-video range, ultra-responsive, and reveals the seekbar while seeking.",
+    description = "Makes Bare Browser fullscreen player scrubbing 2x full-video range, ultra-responsive, and reveals the seekbar while scrubbing.",
     default = false,
 ) {
     execute {
@@ -144,86 +137,12 @@ val videoGesturesPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        val showSeekbarForDeltaMethod = ImmutableMethod(
-            playerClass.type,
-            "showSeekbarForDelta",
-            listOf(
-                ImmutableMethodParameter("Lv81;", null, "player"),
-                ImmutableMethodParameter("I", null, "delta"),
-            ),
-            "V",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-            null,
-            null,
-            ImmutableMethodImplementation(12, emptyList(), null, null),
-        ).toMutable()
-
-        showSeekbarForDeltaMethod.addInstructions(
-            0,
-            """
-                iget-boolean v0, p0, Lv81;->d0:Z
-                if-nez v0, :end
-                iget-wide v2, p0, Lv81;->g0:D
-                const-wide/16 v4, 0x0
-                cmpg-double v6, v2, v4
-                if-gez v6, :allowed
-                if-gez p1, :allowed
-                return-void
-                :allowed
-                iget-wide v0, p0, Lv81;->f0:D
-                int-to-double v6, p1
-                add-double v0, v0, v6
-                cmpg-double v6, v0, v4
-                if-gez v6, :check_max
-                const-wide/16 v0, 0x0
-                :check_max
-                cmpl-double v6, v2, v4
-                if-lez v6, :update_text
-                cmpl-double v6, v0, v2
-                if-lez v6, :store_time
-                move-wide v0, v2
-                :store_time
-                iput-wide v0, p0, Lv81;->f0:D
-                iget-object v6, p0, Lv81;->J:Landroid/widget/SeekBar;
-                if-eqz v6, :update_text
-                const-wide v8, 0x408f400000000000L
-                mul-double v8, v0, v8
-                div-double v8, v8, v2
-                double-to-int v7, v8
-                invoke-virtual { v6, v7 }, Landroid/widget/ProgressBar;->setProgress(I)V
-                :update_text
-                iget-object v6, p0, Lv81;->G:Landroid/widget/TextView;
-                if-eqz v6, :show_bar
-                invoke-static { v0, v1 }, Lv81;->c(D)Ljava/lang/String;
-                move-result-object v7
-                invoke-virtual { v6, v7 }, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
-                :show_bar
-                iget-boolean v6, p0, Lv81;->N:Z
-                if-nez v6, :reset_timer
-                const/4 v6, 0x1
-                invoke-virtual { p0, v6 }, Lv81;->p(Z)V
-                return-void
-                :reset_timer
-                invoke-virtual { p0 }, Lv81;->k()V
-                :end
-                return-void
-            """.trimIndent(),
-        )
-
         playerClass.methods.add(showSeekbarForTimeMethod)
-        playerClass.methods.add(showSeekbarForDeltaMethod)
 
         scrubMethod.addInstructions(
             0,
             """
                 invoke-static/range { p0 .. p2 }, Lv81;->showSeekbarForTime(Lv81;D)V
-            """.trimIndent(),
-        )
-
-        PlayerStepSeekFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static/range { p0 .. p1 }, Lv81;->showSeekbarForDelta(Lv81;I)V
             """.trimIndent(),
         )
     }
