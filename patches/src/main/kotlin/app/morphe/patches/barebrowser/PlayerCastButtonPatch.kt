@@ -19,7 +19,7 @@ internal object PlayerLayoutBarsFingerprint : Fingerprint(
 @Suppress("unused")
 val playerCastButtonPatch = bytecodePatch(
     name = "Cast button in fullscreen player",
-    description = "Adds a Cast button to the Bare Browser fullscreen player top bar. Sends direct video URLs via ACTION_VIEW (video/*) to immediately trigger casting, and blob: pages via ACTION_SEND.",
+    description = "Adds a Cast button to the Bare Browser fullscreen player top bar using native Cast SDK, page Cast button, or Remote Playback API.",
     default = false,
 ) {
     execute {
@@ -32,10 +32,22 @@ val playerCastButtonPatch = bytecodePatch(
             playerClass.interfaces.add("Lorg/chromium/base/Callback;")
         }
 
-        val extractUrlJs =
-            "const v=bp.v;if(!v)return 'P:'+location.href;" +
-                "const u=v.currentSrc||v.src||'';" +
-                "return (u&&!u.startsWith('blob:'))?('V:'+u):('P:'+location.href);"
+        val castJs =
+            "try{if(window.cast&&cast.framework&&cast.framework.CastContext){" +
+                "cast.framework.CastContext.getInstance().requestSession()" +
+                ".catch(e=>alert('CastSDK: '+e));return 'Cast SDK';}}catch(e){}" +
+                "const sels=['google-cast-launcher','.ytp-remote-button'," +
+                "'button[aria-label*=Cast i]','button[aria-label*=Prześlij i]'," +
+                "'button[title*=Cast i]','button[title*=Prześlij i]'," +
+                "'[class*=cast-button i]','[class*=chromecast i]'];" +
+                "for(const s of sels){const b=document.querySelector(s);" +
+                "if(b){b.click();return 'DOM Cast';}}" +
+                "const v=bp.v;if(!v)return 'No video';" +
+                "v.disableRemotePlayback=false;v.removeAttribute('disableremoteplayback');" +
+                "if(v.remote&&v.remote.prompt){" +
+                "v.remote.prompt().catch(e=>alert('Remote err: '+(e&&e.name?e.name+': '+e.message:e)));" +
+                "return 'Remote: '+(v.currentSrc&&v.currentSrc.startsWith('blob:')?'blob':'src');}" +
+                "return 'No remote API';"
 
         val onClickMethod = ImmutableMethod(
             playerClass.type,
@@ -56,10 +68,10 @@ val playerCastButtonPatch = bytecodePatch(
                 iget-object v1, v0, Lc81;->v:Lorg/chromium/content_public/browser/WebContents;
                 if-eqz v1, :end_click
                 iget v2, v0, Lc81;->w:I
-                const-string v3, "$extractUrlJs"
+                const-string v3, "$castJs"
                 invoke-static { v3 }, Le81;->a(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v3
-                const/4 v4, 0x0
+                const/4 v4, 0x1
                 move-object v5, p0
                 invoke-static { v1, v2, v3, v4, v5 }, Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;->b(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
                 :end_click
@@ -75,7 +87,7 @@ val playerCastButtonPatch = bytecodePatch(
             AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
             null,
             null,
-            ImmutableMethodImplementation(8, emptyList(), null, null),
+            ImmutableMethodImplementation(5, emptyList(), null, null),
         ).toMutable()
 
         onResultMethod.addInstructions(
@@ -90,71 +102,75 @@ val playerCastButtonPatch = bytecodePatch(
                 move-result-object v0
                 invoke-virtual { v0 }, Ljava/lang/String;->trim()Ljava/lang/String;
                 move-result-object v0
-                invoke-virtual { v0 }, Ljava/lang/String;->length()I
-                move-result v1
-                const/4 v2, 0x2
-                if-le v1, v2, :end_cb
-                iget-object v1, p0, Lv81;->q:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
-                if-eqz v1, :end_cb
-                invoke-virtual { v1 }, Landroid/content/Context;->getPackageManager()Landroid/content/pm/PackageManager;
-                move-result-object v4
-                const-string v2, "V:"
-                invoke-virtual { v0, v2 }, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
-                move-result v5
-                if-nez v5, :valid_prefix
-                const-string v2, "P:"
-                invoke-virtual { v0, v2 }, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
-                move-result v2
-                if-eqz v2, :end_cb
-                :valid_prefix
-                const/4 v2, 0x2
-                invoke-virtual { v0, v2 }, Ljava/lang/String;->substring(I)Ljava/lang/String;
-                move-result-object v0
                 invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
-                move-result v2
-                if-nez v2, :end_cb
-                if-eqz v5, :send_intent
-                new-instance v2, Landroid/content/Intent;
-                const-string v3, "android.intent.action.VIEW"
-                invoke-direct { v2, v3 }, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
-                invoke-static { v0 }, Landroid/net/Uri;->parse(Ljava/lang/String;)Landroid/net/Uri;
-                move-result-object v3
-                const-string v5, "video/*"
-                invoke-virtual { v2, v3, v5 }, Landroid/content/Intent;->setDataAndType(Landroid/net/Uri;Ljava/lang/String;)Landroid/content/Intent;
-                goto :select_app
-                :send_intent
-                new-instance v2, Landroid/content/Intent;
-                const-string v3, "android.intent.action.SEND"
-                invoke-direct { v2, v3 }, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
-                const-string v3, "text/plain"
-                invoke-virtual { v2, v3 }, Landroid/content/Intent;->setType(Ljava/lang/String;)Landroid/content/Intent;
-                const-string v3, "android.intent.extra.TEXT"
-                invoke-virtual { v2, v3, v0 }, Landroid/content/Intent;->putExtra(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;
-                :select_app
-                const/high16 v3, 0x10000000
-                invoke-virtual { v2, v3 }, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
-                const-string v3, "com.instantbits.cast.webvideo"
-                invoke-virtual { v2, v3 }, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
-                invoke-virtual { v2, v4 }, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
-                move-result-object v3
-                if-nez v3, :launch
-                const-string v3, "com.bubblesoft.android.bubbleupnp"
-                invoke-virtual { v2, v3 }, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
-                invoke-virtual { v2, v4 }, Landroid/content/Intent;->resolveActivity(Landroid/content/pm/PackageManager;)Landroid/content/ComponentName;
-                move-result-object v3
-                if-nez v3, :launch
-                const/4 v3, 0x0
-                invoke-virtual { v2, v3 }, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
-                const-string v3, "Cast"
-                invoke-static { v2, v3 }, Landroid/content/Intent;->createChooser(Landroid/content/Intent;Ljava/lang/CharSequence;)Landroid/content/Intent;
-                move-result-object v2
-                const/high16 v3, 0x10000000
-                invoke-virtual { v2, v3 }, Landroid/content/Intent;->addFlags(I)Landroid/content/Intent;
-                :launch
-                invoke-virtual { v1, v2 }, Landroid/content/Context;->startActivity(Landroid/content/Intent;)V
+                move-result v1
+                if-nez v1, :end_cb
+                invoke-virtual { p0, v0 }, Lv81;->o(Ljava/lang/String;)V
                 :end_cb
                 return-void
             """.trimIndent(),
         )
 
-        val addCastButtonMethod = Immutable
+        val addCastButtonMethod = ImmutableMethod(
+            playerClass.type,
+            "addCastButton",
+            listOf(ImmutableMethodParameter("Lv81;", null, "player")),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(6, emptyList(), null, null),
+        ).toMutable()
+
+        addCastButtonMethod.addInstructions(
+            0,
+            """
+                iget-object v0, p0, Lv81;->S:Landroid/widget/LinearLayout;
+                if-eqz v0, :end_add
+                const-string v1, "bare_cast_btn"
+                invoke-virtual { v0, v1 }, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
+                move-result-object v2
+                if-nez v2, :end_add
+                invoke-virtual { p0 }, Landroid/view/View;->getContext()Landroid/content/Context;
+                move-result-object v2
+                new-instance v3, Landroid/widget/TextView;
+                invoke-direct { v3, v2 }, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+                invoke-virtual { v3, v1 }, Landroid/view/View;->setTag(Ljava/lang/Object;)V
+                const-string v1, "CAST"
+                invoke-virtual { v3, v1 }, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+                const/4 v1, -0x1
+                invoke-virtual { v3, v1 }, Landroid/widget/TextView;->setTextColor(I)V
+                const/4 v1, 0x2
+                const/high16 v2, 0x41400000
+                invoke-virtual { v3, v1, v2 }, Landroid/widget/TextView;->setTextSize(IF)V
+                const/16 v1, 0x11
+                invoke-virtual { v3, v1 }, Landroid/widget/TextView;->setGravity(I)V
+                const/16 v1, 0xa
+                invoke-virtual { p0, v1 }, Lv81;->b(I)I
+                move-result v1
+                const/4 v2, 0x6
+                invoke-virtual { p0, v2 }, Lv81;->b(I)I
+                move-result v2
+                invoke-virtual { v3, v1, v2, v1, v2 }, Landroid/view/View;->setPadding(IIII)V
+                const/4 v1, 0x1
+                invoke-virtual { v3, v1 }, Landroid/view/View;->setClickable(Z)V
+                invoke-virtual { v3, p0 }, Landroid/view/View;->setOnClickListener(Landroid/view/View${'$'}OnClickListener;)V
+                invoke-virtual { v0, v3 }, Landroid/view/ViewGroup;->addView(Landroid/view/View;)V
+                :end_add
+                return-void
+            """.trimIndent(),
+        )
+
+        playerClass.methods.add(onClickMethod)
+        playerClass.methods.add(onResultMethod)
+        playerClass.methods.add(addCastButtonMethod)
+
+        val layoutBarsMethod = PlayerLayoutBarsFingerprint.method
+        layoutBarsMethod.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p0 }, Lv81;->addCastButton(Lv81;)V
+            """.trimIndent(),
+        )
+    }
+}
