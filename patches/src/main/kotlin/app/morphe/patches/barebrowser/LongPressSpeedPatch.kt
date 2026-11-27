@@ -175,4 +175,62 @@ val longPressSpeedPatch = bytecodePatch(
                 :send_slide_js
                 iget-object v0, p0, Lv81;->r:Lc81;
                 if-eqz v0, :end_touch
-                iget-object v1, v
+                iget-object v1, v0, Lc81;->v:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v1, :end_touch
+                new-instance v4, Ljava/lang/StringBuilder;
+                invoke-direct { v4 }, Ljava/lang/StringBuilder;-><init>()V
+                const-string v5, "const v=bp.v;if(!v)return null;const r="
+                invoke-virtual { v4, v5 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                invoke-virtual { v4, v2, v3 }, Ljava/lang/StringBuilder;->append(D)Ljava/lang/StringBuilder;
+                const-string v5, ";bp.lpRate=r;v.defaultPlaybackRate=r;v.playbackRate=r;return true;"
+                invoke-virtual { v4, v5 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                invoke-virtual { v4 }, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+                move-result-object v3
+                invoke-static { v3 }, Le81;->a(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v3
+                iget v2, v0, Lc81;->w:I
+                const/4 v4, 0x0
+                new-instance v5, Ly71;
+                invoke-direct { v5 }, Ly71;-><init>()V
+                invoke-static { v1, v2, v3, v4, v5 }, Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;->b(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
+                return-void
+                :do_release
+                const/4 v0, 0x0
+                iput-byte v0, p0, Lv81;->m0:B
+                iget-object v0, p0, Lv81;->s:Landroid/os/Handler;
+                if-eqz v0, :release_js
+                iget-object v1, p0, Lv81;->V0:Lf81;
+                if-eqz v1, :release_js
+                invoke-virtual { v0, v1 }, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+                const-wide/16 v2, 0xfa
+                invoke-virtual { v0, v1, v2, v3 }, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+                :release_js
+                iget-object v0, p0, Lv81;->r:Lc81;
+                if-eqz v0, :end_touch
+                iget-object v1, v0, Lc81;->v:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v1, :end_touch
+                iget v2, v0, Lc81;->w:I
+                const-string v3, "$stop2xJs"
+                invoke-static { v3 }, Le81;->a(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v3
+                const/4 v4, 0x0
+                new-instance v5, Ly71;
+                invoke-direct { v5 }, Ly71;-><init>()V
+                invoke-static { v1, v2, v3, v4, v5 }, Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;->b(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
+                :end_touch
+                return-void
+            """.trimIndent(),
+        )
+
+        gestureClass.methods.add(onLongPressMethod)
+        gestureClass.methods.add(handleTouchMethod)
+
+        val onTouchMethod = PlayerOnTouchFingerprint.method
+        onTouchMethod.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p1 }, Lt81;->handle2xTouch(Lv81;Landroid/view/MotionEvent;)V
+            """.trimIndent(),
+        )
+    }
+}
