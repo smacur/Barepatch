@@ -19,7 +19,7 @@ internal object PlayerLayoutBarsFingerprint : Fingerprint(
 @Suppress("unused")
 val playerCastButtonPatch = bytecodePatch(
     name = "Cast button in fullscreen player",
-    description = "Adds a Cast button to the Bare Browser fullscreen player top bar using Chromium's native Remote Playback API.",
+    description = "Adds a native Cast button to the Bare Browser fullscreen player top bar supporting Cast SDK v1/v3, Presentation API, visible player Cast buttons, and Remote Playback.",
     default = false,
 ) {
     execute {
@@ -33,15 +33,31 @@ val playerCastButtonPatch = bytecodePatch(
         }
 
         val castJs =
-            "const v=bp.v;if(!v)return 'No video';" +
+            "const g=(w)=>{try{if(w&&w.cast&&w.cast.framework&&w.cast.framework.CastContext){" +
+                "w.cast.framework.CastContext.getInstance().requestSession().catch(()=>{});return 'Cast SDK v3';}}catch(e){}" +
+                "try{if(w&&w.chrome&&w.chrome.cast&&typeof w.chrome.cast.requestSession==='function'){" +
+                "w.chrome.cast.requestSession(()=>{},()=>{});return 'Cast SDK v1';}}catch(e){}" +
+                "try{if(w&&w.navigator&&w.navigator.presentation&&w.navigator.presentation.defaultRequest){" +
+                "w.navigator.presentation.defaultRequest.start().catch(()=>{});return 'Cast API';}}catch(e){}" +
+                "return null;};" +
+                "let r=g(window);if(r)return r;" +
+                "try{if(window.top&&window.top!==window){r=g(window.top);if(r)return r;}}catch(e){}" +
+                "const sels=['google-cast-launcher','.ytp-remote-button'," +
+                "'button[aria-label*=Cast i]','button[aria-label*=Prześlij i]'," +
+                "'button[title*=Cast i]','button[title*=Prześlij i]'," +
+                "'button[class*=cast i]:not([class*=podcast i])'];" +
+                "const clk=(doc)=>{for(const s of sels){const els=doc.querySelectorAll(s);" +
+                "for(const b of els){if(b.disabled)continue;" +
+                "const st=getComputedStyle(b);if(st.display==='none'||st.visibility==='hidden')continue;" +
+                "b.click();return 'Btn: '+s;}}return null;};" +
+                "r=clk(document);if(r)return r;" +
+                "const v=bp.v;if(!v)return 'No video';" +
                 "v.disableRemotePlayback=false;v.removeAttribute('disableremoteplayback');" +
                 "if(v.remote&&typeof v.remote.prompt==='function'){" +
-                "v.remote.prompt().catch(e=>{" +
-                "if(e&&e.name==='AbortError')return;" +
-                "alert('Remote: '+(e&&e.name?e.name+': '+e.message:e)+' | src='+(v.currentSrc||v.src||'none').slice(0,50));" +
-                "});" +
-                "return 'Cast';}" +
-                "return 'No remote API';"
+                "v.remote.prompt().catch(()=>{});" +
+                "const u=v.currentSrc||v.src||'';" +
+                "return u.startsWith('blob:')?'Remote (blob)':'Remote (src)';}" +
+                "return 'No Cast API';"
 
         val onClickMethod = ImmutableMethod(
             playerClass.type,
