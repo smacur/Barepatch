@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.26",
+  "version": "1.0.0-dev.27",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
@@ -20,7 +20,7 @@
     },
     {
       "name": "Cast button in fullscreen player",
-      "description": "Adds a Cast button to the Bare Browser fullscreen player top bar using native Cast SDK, page Cast button, or Remote Playback API.",
+      "description": "Adds a Cast button to the Bare Browser fullscreen player top bar using Chromium's native Remote Playback API.",
       "default": false,
       "category": null,
       "compatiblePackages": null,

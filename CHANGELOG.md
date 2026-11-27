@@ -1,3 +1,9 @@
+## [1.0.0-dev.27](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.26...v1.0.0-dev.27) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* call native remote.prompt directly with user gesture ([88c1303](https://github.com/smacur/Barepatch/commit/88c1303a258723a7e641678fe1afbaa4c0c2ad01))
+
 ## [1.0.0-dev.26](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.25...v1.0.0-dev.26) (2026-11-27)
 
 ### ✨ New Features
