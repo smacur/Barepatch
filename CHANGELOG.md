@@ -1,3 +1,10 @@
+## [1.0.0-dev.25](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.24...v1.0.0-dev.25) (2026-11-27)
+
+### 🐛 Bug Fixes
+
+* keep long-press 2x speed and badge active while holding ([f070fb1](https://github.com/smacur/Barepatch/commit/f070fb117cae8a98d161ee09e3fa5653e8c05419))
+* paste complete LongPressSpeedPatch.kt ([6ae8e26](https://github.com/smacur/Barepatch/commit/6ae8e2663dc159c483b7f40b741d7328ede340f9))
+
 ## [1.0.0-dev.24](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.23...v1.0.0-dev.24) (2026-11-27)
 
 ### 🐛 Bug Fixes
