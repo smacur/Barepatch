@@ -1,3 +1,9 @@
+## [1.0.0-dev.36](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.35...v1.0.0-dev.36) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* use FullscreenManager state and dismiss active snackbar on fullscreen ([734f9ef](https://github.com/smacur/Barepatch/commit/734f9ef81284f44ae3c5d1756e97869c4d60fbc6))
+
 ## [1.0.0-dev.35](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.34...v1.0.0-dev.35) (2026-11-29)
 
 ### 🐛 Bug Fixes
