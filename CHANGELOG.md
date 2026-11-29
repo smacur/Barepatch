@@ -1,3 +1,9 @@
+## [1.0.0-dev.31](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.30...v1.0.0-dev.31) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* last patch ([fe36406](https://github.com/smacur/Barepatch/commit/fe36406ebe3ec9b94997a0cc57a1f09048fcd10b))
+
 ## [1.0.0-dev.30](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.29...v1.0.0-dev.30) (2026-11-29)
 
 ### ✨ New Features
