@@ -1,3 +1,9 @@
+## [1.0.0-dev.46](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.45...v1.0.0-dev.46) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* stabilize MoveOpenInNewTabPatch build and bytecode edits ([1139fe7](https://github.com/smacur/Barepatch/commit/1139fe7ed3bbceda55c42b300b380aa26095dc96))
+
 ## [1.0.0-dev.45](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.44...v1.0.0-dev.45) (2026-11-29)
 
 ### 🐛 Bug Fixes
