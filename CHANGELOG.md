@@ -1,3 +1,9 @@
+## [1.0.0-dev.42](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.41...v1.0.0-dev.42) (2026-11-29)
+
+### ✨ New Features
+
+* move share link to top and open in new tab below share ([5b4affc](https://github.com/smacur/Barepatch/commit/5b4affc8f1fc02aafb429d5e6bef62fc2963acfd))
+
 ## [1.0.0-dev.41](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.40...v1.0.0-dev.41) (2026-11-29)
 
 ### 🐛 Bug Fixes

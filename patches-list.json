@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.41",
+  "version": "1.0.0-dev.42",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
@@ -102,7 +102,7 @@
     },
     {
       "name": "Move Open in new tab to bottom",
-      "description": "Moves the 'Open in new tab' option to the very bottom of the context menu.",
+      "description": "Moves Share link to the top and Open in new tab right below Share link in the link context menu.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
