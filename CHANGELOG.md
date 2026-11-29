@@ -1,3 +1,9 @@
+## [1.0.0-dev.35](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.34...v1.0.0-dev.35) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* store auto-fullscreen callback state in BarePlayerBridge ([0a9f50e](https://github.com/smacur/Barepatch/commit/0a9f50ec0050bed1f3e429ba12f4d67ae23a4096))
+
 ## [1.0.0-dev.34](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.33...v1.0.0-dev.34) (2026-11-29)
 
 ### 🐛 Bug Fixes
