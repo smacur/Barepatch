@@ -18,11 +18,18 @@ internal object ChromeTabbedOnConfigChangedFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/res/Configuration;"),
 )
 
-internal object BarePlayerNoopCallbackFingerprint : Fingerprint(
+internal object BarePlayerNoopCallbackInitFingerprint : Fingerprint(
     definingClass = "Ly71;",
-    name = "v",
+    name = "<init>",
     returnType = "V",
-    parameters = listOf("Ljava/lang/Object;"),
+    parameters = emptyList(),
+)
+
+internal object BarePlayerBridgeOnResultFingerprint : Fingerprint(
+    definingClass = "Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;",
+    name = "onResult",
+    returnType = "V",
+    parameters = listOf("Lorg/chromium/base/Callback;", "Ljava/lang/String;"),
 )
 
 @Suppress("unused")
@@ -33,7 +40,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
 ) {
     execute {
         val activityClass = ChromeTabbedOnConfigChangedFingerprint.classDef
-        val callbackClass = BarePlayerNoopCallbackFingerprint.classDef
+        val callbackClass = BarePlayerNoopCallbackInitFingerprint.classDef
 
         val probePlayingJs =
             "const vids=bp.all(document,[]);" +
@@ -65,8 +72,8 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             callbackClass.type,
             "onAutoFsResult",
             listOf(
-                ImmutableMethodParameter("Ly71;", null, "cb"),
-                ImmutableMethodParameter("Ljava/lang/Object;", null, "res"),
+                ImmutableMethodParameter("Lorg/chromium/base/Callback;", null, "cb"),
+                ImmutableMethodParameter("Ljava/lang/String;", null, "res"),
             ),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
@@ -78,14 +85,15 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         callbackHelperMethod.addInstructions(
             0,
             """
+                instance-of v0, p0, Ly71;
+                if-eqz v0, :end_cb
+                check-cast p0, Ly71;
                 iget-object v0, p0, Ly71;->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
                 if-eqz v0, :end_cb
                 invoke-interface { v0 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
                 move-result v1
                 if-nez v1, :end_cb
-                instance-of v1, p1, Ljava/lang/String;
-                if-eqz v1, :end_cb
-                check-cast p1, Ljava/lang/String;
+                if-eqz p1, :end_cb
                 const/4 v1, 0x1
                 invoke-static { p1, v1 }, Lc81;->b(Ljava/lang/String;Z)Lb81;
                 move-result-object v1
@@ -109,10 +117,10 @@ val autoFullscreenLandscapePatch = bytecodePatch(
 
         callbackClass.methods.add(callbackHelperMethod)
 
-        BarePlayerNoopCallbackFingerprint.method.addInstructions(
+        BarePlayerBridgeOnResultFingerprint.method.addInstructions(
             0,
             """
-                invoke-static { p0, p1 }, Ly71;->onAutoFsResult(Ly71;Ljava/lang/Object;)V
+                invoke-static { p0, p1 }, Ly71;->onAutoFsResult(Lorg/chromium/base/Callback;Ljava/lang/String;)V
             """.trimIndent(),
         )
 
