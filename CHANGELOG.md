@@ -1,3 +1,10 @@
+## [1.0.0-dev.29](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.28...v1.0.0-dev.29) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* Refactor fullscreen notification patch to use lpType ([cd92655](https://github.com/smacur/Barepatch/commit/cd9265594d0ab723413dccdb1cd0f8fda29a1e0e))
+* suppress snackbars during fullscreen mode ([1fa0c42](https://github.com/smacur/Barepatch/commit/1fa0c42b2124b9fcf0578615d96413fe844888f0))
+
 ## [1.0.0-dev.28](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.27...v1.0.0-dev.28) (2026-11-27)
 
 ### 🐛 Bug Fixes

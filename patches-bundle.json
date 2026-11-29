@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-27T09:10:06",
-  "description": "## [1.0.0-dev.28](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.27...v1.0.0-dev.28) (2026-11-27)\n\n### 🐛 Bug Fixes\n\n* support Cast SDK v1, Presentation API, and visible Cast buttons ([4570025](https://github.com/smacur/Barepatch/commit/457002542c146e10734ff51b82d2ed4cf4494469))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.28/patches-1.0.0-dev.28.mpp",
+  "created_at": "2026-11-29T14:53:47",
+  "description": "## [1.0.0-dev.29](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.28...v1.0.0-dev.29) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* Refactor fullscreen notification patch to use lpType ([cd92655](https://github.com/smacur/Barepatch/commit/cd9265594d0ab723413dccdb1cd0f8fda29a1e0e))\n* suppress snackbars during fullscreen mode ([1fa0c42](https://github.com/smacur/Barepatch/commit/1fa0c42b2124b9fcf0578615d96413fe844888f0))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.29/patches-1.0.0-dev.29.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.28"
+  "version": "1.0.0-dev.29"
 }

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.28** (`dev`) · **8 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.29** (`dev`) · **8 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -22,6 +22,6 @@
 | **Better video gestures** | Makes Bare Browser fullscreen player scrubbing 2x full-video range, ultra-responsive, and reveals the seekbar while scrubbing. |
 | **Cast button in fullscreen player** | Adds a native Cast button to the Bare Browser fullscreen player top bar supporting Cast SDK v1/v3, Presentation API, visible player Cast buttons, and Remote Playback. |
 | **Custom New Tab URL from Homepage** | Redirects new tabs to the custom homepage URL configured in Bare Browser settings. |
-| **Hide fullscreen notification** | Hides the fullscreen mode exit instruction snackbar in Bare Browser. |
+| **Hide fullscreen notification** | Hides the fullscreen exit bubble and all snackbars (e.g. tab closed) while in fullscreen mode. |
 | **Long press for 2x-5x speed** | Hold on Bare Browser fullscreen player for 2x speed and slide right to ramp up to 5x, release to restore. |
 | **Undo close tab (Regular &amp; Incognito)** | Shows the Undo snackbar when closing tabs in both Regular and Incognito modes. |
