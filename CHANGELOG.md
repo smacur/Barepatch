@@ -1,3 +1,9 @@
+## [1.0.0-dev.39](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.38...v1.0.0-dev.39) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* handle invoke-virtual/range in MoveOpenInNewTabPatch ([ddf0eab](https://github.com/smacur/Barepatch/commit/ddf0eab6ddcc393a4751404d77c55e12822f74ad))
+
 ## [1.0.0-dev.38](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.37...v1.0.0-dev.38) (2026-11-29)
 
 ### ✨ New Features
