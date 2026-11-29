@@ -35,6 +35,48 @@ val moveOpenInNewTabPatch = bytecodePatch(
     execute {
         val populatorClass = ContextMenuBuildItemsFingerprint.classDef
         val method = ContextMenuBuildItemsFingerprint.method
+        val insns = method.instructions.toList()
+
+        // Pierwsze wywołanie ju2.j(IZ)Lkw8; -> j(3, zA) ("Otwórz w nowej karcie")
+        val jCallIndex = insns.indexOfFirst { insn ->
+            (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                ((insn as ReferenceInstruction).reference as? MethodReference)?.let {
+                    it.definingClass == "Lju2;" && it.name == "j" && it.returnType == "Lkw8;"
+                } == true
+        }
+
+        val itemReg = (insns[jCallIndex + 1] as OneRegisterInstruction).registerA
+
+        // Pierwsze wywołanie E(...) po j(3, zA) dodające ten element (niezależnie od typu parametru)
+        val addCallInsn = insns.drop(jCallIndex + 2).first { insn ->
+            val isInvoke = insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+            if (!isInvoke) return@first false
+            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
+            if (ref.name != "E" || ref.parameterTypes.size != 1) return@first false
+            val argReg = if (insn is FiveRegisterInstruction) {
+                insn.registerD
+            } else {
+                (insn as RegisterRangeInstruction).startRegister + 1
+            }
+            argReg == itemReg
+        }
+
+        val addRef = (addCallInsn as ReferenceInstruction).reference as MethodReference
+        val addParamType = addRef.parameterTypes[0].toString()
+
+        // Pierwsze isEmpty() listy (z wykluczeniem String.isEmpty()) -> koniec grupy linku
+        val isEmptyInsn = insns.drop(addCallInsn.location.index + 1).first { insn ->
+            val isInvoke = insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+            if (!isInvoke) return@first false
+            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
+            ref.name == "isEmpty" && ref.returnType == "Z" && ref.definingClass != "Ljava/lang/String;"
+        }
+
+        val listReg = if (isEmptyInsn is FiveRegisterInstruction) {
+            isEmptyInsn.registerC
+        } else {
+            (isEmptyInsn as RegisterRangeInstruction).startRegister
+        }
 
         populatorClass.fields.add(
             ImmutableField(
@@ -64,7 +106,7 @@ val moveOpenInNewTabPatch = bytecodePatch(
             """
                 sget-object v0, Lju2;->pendingNewTabItem:Lkw8;
                 if-eqz v0, :end_append
-                invoke-virtual { p0, v0 }, Llw8;->E(Lkw8;)V
+                invoke-virtual { p0, v0 }, ${addRef.definingClass}->${addRef.name}($addParamType)${addRef.returnType}
                 const/4 v0, 0x0
                 sput-object v0, Lju2;->pendingNewTabItem:Lkw8;
                 :end_append
@@ -73,46 +115,6 @@ val moveOpenInNewTabPatch = bytecodePatch(
         )
 
         populatorClass.methods.add(appendHelper)
-
-        val insns = method.instructions.toList()
-
-        // Pierwsze wywołanie ju2.j(IZ)Lkw8; -> j(3, zA) ("Otwórz w nowej karcie")
-        val jCallIndex = insns.indexOfFirst { insn ->
-            (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
-                ((insn as ReferenceInstruction).reference as? MethodReference)?.let {
-                    it.definingClass == "Lju2;" && it.name == "j" && it.returnType == "Lkw8;"
-                } == true
-        }
-
-        val itemReg = (insns[jCallIndex + 1] as OneRegisterInstruction).registerA
-
-        // Pierwsze lw8.E(kw8) po j(3, zA) dodające ten element
-        val addCallInsn = insns.drop(jCallIndex + 2).first { insn ->
-            val isInvoke = insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE
-            if (!isInvoke) return@first false
-            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
-            if (ref.name != "E" || ref.parameterTypes.size != 1 || ref.parameterTypes[0] != "Lkw8;") return@first false
-            val argReg = if (insn is FiveRegisterInstruction) {
-                insn.registerD
-            } else {
-                (insn as RegisterRangeInstruction).startRegister + 1
-            }
-            argReg == itemReg
-        }
-
-        // Pierwsze isEmpty() po dodaniu -> koniec grupy linku (po "Udostępnij link")
-        val isEmptyInsn = insns.drop(addCallInsn.location.index + 1).first { insn ->
-            val isInvoke = insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE
-            if (!isInvoke) return@first false
-            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
-            ref.name == "isEmpty" && ref.returnType == "Z"
-        }
-
-        val listReg = if (isEmptyInsn is FiveRegisterInstruction) {
-            isEmptyInsn.registerC
-        } else {
-            (isEmptyInsn as RegisterRangeInstruction).startRegister
-        }
 
         // Najpierw wstawiamy na końcu grupy (wyższy indeks), potem podmieniamy wyżej
         method.addInstructions(
