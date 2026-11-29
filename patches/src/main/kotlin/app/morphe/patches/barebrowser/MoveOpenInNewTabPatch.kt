@@ -29,7 +29,7 @@ internal object ContextMenuBuildItemsFingerprint : Fingerprint(
 @Suppress("unused")
 val moveOpenInNewTabPatch = bytecodePatch(
     name = "Move Open in new tab to bottom",
-    description = "Moves the 'Open in new tab' option to the bottom of the link context menu.",
+    description = "Moves the 'Open in new tab' option to the very bottom of the context menu.",
     default = false,
 ) {
     execute {
@@ -47,7 +47,7 @@ val moveOpenInNewTabPatch = bytecodePatch(
 
         val itemReg = (insns[jCallIndex + 1] as OneRegisterInstruction).registerA
 
-        // Pierwsze wywołanie E(...) po j(3, zA) dodające ten element (niezależnie od typu parametru)
+        // Pierwsze wywołanie E(...) po j(3, zA) dodające ten element
         val addCallInsn = insns.drop(jCallIndex + 2).first { insn ->
             val isInvoke = insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE
             if (!isInvoke) return@first false
@@ -64,19 +64,8 @@ val moveOpenInNewTabPatch = bytecodePatch(
         val addRef = (addCallInsn as ReferenceInstruction).reference as MethodReference
         val addParamType = addRef.parameterTypes[0].toString()
 
-        // Pierwsze isEmpty() listy (z wykluczeniem String.isEmpty()) -> koniec grupy linku
-        val isEmptyInsn = insns.drop(addCallInsn.location.index + 1).first { insn ->
-            val isInvoke = insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE
-            if (!isInvoke) return@first false
-            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
-            ref.name == "isEmpty" && ref.returnType == "Z" && ref.definingClass != "Ljava/lang/String;"
-        }
-
-        val listReg = if (isEmptyInsn is FiveRegisterInstruction) {
-            isEmptyInsn.registerC
-        } else {
-            (isEmptyInsn as RegisterRangeInstruction).startRegister
-        }
+        val returnInsn = insns.last { it.opcode == Opcode.RETURN_OBJECT }
+        val retReg = (returnInsn as OneRegisterInstruction).registerA
 
         populatorClass.fields.add(
             ImmutableField(
@@ -92,13 +81,13 @@ val moveOpenInNewTabPatch = bytecodePatch(
 
         val appendHelper = ImmutableMethod(
             populatorClass.type,
-            "appendPendingNewTab",
-            listOf(ImmutableMethodParameter("Llw8;", null, "list")),
+            "appendPendingNewTabToEnd",
+            listOf(ImmutableMethodParameter("Ljava/util/List;", null, "groups")),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(2, emptyList(), null, null),
+            ImmutableMethodImplementation(4, emptyList(), null, null),
         ).toMutable()
 
         appendHelper.addInstructions(
@@ -106,9 +95,19 @@ val moveOpenInNewTabPatch = bytecodePatch(
             """
                 sget-object v0, Lju2;->pendingNewTabItem:Lkw8;
                 if-eqz v0, :end_append
-                invoke-virtual { p0, v0 }, ${addRef.definingClass}->${addRef.name}($addParamType)${addRef.returnType}
-                const/4 v0, 0x0
-                sput-object v0, Lju2;->pendingNewTabItem:Lkw8;
+                const/4 v1, 0x0
+                sput-object v1, Lju2;->pendingNewTabItem:Lkw8;
+                if-eqz p0, :end_append
+                invoke-interface { p0 }, Ljava/util/List;->isEmpty()Z
+                move-result v1
+                if-nez v1, :end_append
+                invoke-interface { p0 }, Ljava/util/List;->size()I
+                move-result v1
+                add-int/lit8 v1, v1, -0x1
+                invoke-interface { p0, v1 }, Ljava/util/List;->get(I)Ljava/lang/Object;
+                move-result-object v1
+                check-cast v1, ${addRef.definingClass}
+                invoke-virtual { v1, v0 }, ${addRef.definingClass}->${addRef.name}($addParamType)${addRef.returnType}
                 :end_append
                 return-void
             """.trimIndent(),
@@ -116,11 +115,11 @@ val moveOpenInNewTabPatch = bytecodePatch(
 
         populatorClass.methods.add(appendHelper)
 
-        // Najpierw wstawiamy na końcu grupy (wyższy indeks), potem podmieniamy wyżej
+        // Najpierw dopinamy na samym końcu przed return-object, potem podmieniamy wyżej
         method.addInstructions(
-            isEmptyInsn.location.index,
+            returnInsn.location.index,
             """
-                invoke-static/range { v$listReg .. v$listReg }, Lju2;->appendPendingNewTab(Llw8;)V
+                invoke-static/range { v$retReg .. v$retReg }, Lju2;->appendPendingNewTabToEnd(Ljava/util/List;)V
             """.trimIndent(),
         )
 
