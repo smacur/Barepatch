@@ -1,3 +1,9 @@
+## [1.0.0-dev.43](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.42...v1.0.0-dev.43) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* avoid ArrayList cast VerifyError on custom list model ([388f0b2](https://github.com/smacur/Barepatch/commit/388f0b27a8a10eb3fb94b0692a47e914110e3eae))
+
 ## [1.0.0-dev.42](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.41...v1.0.0-dev.42) (2026-11-29)
 
 ### ✨ New Features
