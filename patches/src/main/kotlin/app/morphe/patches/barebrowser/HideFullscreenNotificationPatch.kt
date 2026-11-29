@@ -19,10 +19,8 @@ internal object ExclusiveAccessBubbleUpdateFingerprint : Fingerprint(
 )
 
 internal object SnackbarManagerShowFingerprint : Fingerprint(
-    definingClass = "Ly8e;",
-    name = "q",
     returnType = "V",
-    parameters = listOf("Ln8e;"),
+    strings = listOf("Snackbar.Shown", "Snackbar.QueueDepthAtInsertion"),
 )
 
 @Suppress("unused")
@@ -33,6 +31,9 @@ val hideFullscreenNotificationPatch = bytecodePatch(
 ) {
     execute {
         val lpType = "Landroid/view/WindowManager\$LayoutParams;"
+        val activityField = SnackbarManagerShowFingerprint.classDef.fields.first {
+            it.type == "Landroidx/fragment/app/FragmentActivity;" || it.type == "Landroid/app/Activity;"
+        }
 
         ExclusiveAccessBubbleShowFingerprint.method.addInstructions(
             0,
@@ -49,7 +50,7 @@ val hideFullscreenNotificationPatch = bytecodePatch(
         SnackbarManagerShowFingerprint.method.addInstructions(
             0,
             """
-                iget-object v0, p0, Ly8e;->q:Landroidx/fragment/app/FragmentActivity;
+                iget-object v0, p0, ${activityField.definingClass}->${activityField.name}:${activityField.type}
                 if-eqz v0, :continue_snackbar
                 invoke-virtual { v0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
                 move-result-object v0
