@@ -1,3 +1,9 @@
+## [1.0.0-dev.37](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.36...v1.0.0-dev.37) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* update speed menu loop limit from 9 to 1 ([e00e3bf](https://github.com/smacur/Barepatch/commit/e00e3bf57705dab768eb71f7e3491531fbddcfd8))
+
 ## [1.0.0-dev.36](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.35...v1.0.0-dev.36) (2026-11-29)
 
 ### 🐛 Bug Fixes

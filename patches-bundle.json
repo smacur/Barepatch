@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-29T15:46:19",
-  "description": "## [1.0.0-dev.36](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.35...v1.0.0-dev.36) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* use FullscreenManager state and dismiss active snackbar on fullscreen ([734f9ef](https://github.com/smacur/Barepatch/commit/734f9ef81284f44ae3c5d1756e97869c4d60fbc6))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.36/patches-1.0.0-dev.36.mpp",
+  "created_at": "2026-11-29T15:49:30",
+  "description": "## [1.0.0-dev.37](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.36...v1.0.0-dev.37) (2026-11-29)\n\n### 🐛 Bug Fixes\n\n* update speed menu loop limit from 9 to 1 ([e00e3bf](https://github.com/smacur/Barepatch/commit/e00e3bf57705dab768eb71f7e3491531fbddcfd8))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.0-dev.37/patches-1.0.0-dev.37.mpp",
   "signature_download_url": "",
-  "version": "1.0.0-dev.36"
+  "version": "1.0.0-dev.37"
 }
