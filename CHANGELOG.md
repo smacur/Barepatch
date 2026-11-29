@@ -1,3 +1,9 @@
+## [1.0.0-dev.34](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.33...v1.0.0-dev.34) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* hook BarePlayerBridge.onResult instead of y71.v ([cc527c7](https://github.com/smacur/Barepatch/commit/cc527c7ffb8f40fa1e640fe8c6277f36b39b8790))
+
 ## [1.0.0-dev.33](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.32...v1.0.0-dev.33) (2026-11-29)
 
 ### 🐛 Bug Fixes
