@@ -1,3 +1,10 @@
+## [1.0.0-dev.33](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.32...v1.0.0-dev.33) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* detect fullscreen via Bare player state and WindowInsets ([8873dbb](https://github.com/smacur/Barepatch/commit/8873dbb440ed08507cdb7c051e74344bc90c3234))
+* detect playing video even if scrolled out of viewport on rotation ([4489ac2](https://github.com/smacur/Barepatch/commit/4489ac2fe443625c07c4eaaa32a559a460f50e06))
+
 ## [1.0.0-dev.32](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.31...v1.0.0-dev.32) (2026-11-29)
 
 ### ✨ New Features
