@@ -1,3 +1,9 @@
+## [1.0.0-dev.40](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.39...v1.0.0-dev.40) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* match erased lw8.E parameter and ignore String.isEmpty ([29fff24](https://github.com/smacur/Barepatch/commit/29fff24a73fb6318a9a2307999f8a4b33b9323a0))
+
 ## [1.0.0-dev.39](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.38...v1.0.0-dev.39) (2026-11-29)
 
 ### 🐛 Bug Fixes
