@@ -1,3 +1,9 @@
+## [1.0.0-dev.41](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.40...v1.0.0-dev.41) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* append open in new tab at end of context menu before return ([f4521d3](https://github.com/smacur/Barepatch/commit/f4521d31675f2bb15b6b957caa6208fbb9068d55))
+
 ## [1.0.0-dev.40](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.39...v1.0.0-dev.40) (2026-11-29)
 
 ### 🐛 Bug Fixes
