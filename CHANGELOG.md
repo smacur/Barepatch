@@ -1,3 +1,9 @@
+## [1.0.0-dev.38](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.37...v1.0.0-dev.38) (2026-11-29)
+
+### ✨ New Features
+
+* move open in new tab to bottom of context menu ([ded2325](https://github.com/smacur/Barepatch/commit/ded232576aa072d8fcfeb23e8974b557f244c9b8))
+
 ## [1.0.0-dev.37](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.36...v1.0.0-dev.37) (2026-11-29)
 
 ### 🐛 Bug Fixes

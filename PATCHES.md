@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.37** (`dev`) · **10 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.38** (`dev`) · **11 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -26,4 +26,5 @@
 | **Extra playback speeds** | Adds 2.5x and 3.5x-5.0x (in 0.5x steps) to Bare Browser fullscreen player speed menu. |
 | **Hide fullscreen notification** | Hides the fullscreen exit bubble and all snackbars (e.g. tab closed) while in fullscreen mode. |
 | **Long press for 2x-5x speed** | Hold on Bare Browser fullscreen player for 2x speed and slide right to ramp up to 5x, release to restore. |
+| **Move Open in new tab to bottom** | Moves the 'Open in new tab' option to the bottom of the link context menu. |
 | **Undo close tab (Regular &amp; Incognito)** | Shows the Undo snackbar when closing tabs in both Regular and Incognito modes. |
