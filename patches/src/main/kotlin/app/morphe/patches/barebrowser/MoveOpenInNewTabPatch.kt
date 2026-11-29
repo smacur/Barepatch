@@ -133,12 +133,12 @@ val moveOpenInNewTabPatch = bytecodePatch(
         val prependShareHelper = ImmutableMethod(
             populatorClass.type,
             "prependPendingShare",
-            listOf(ImmutableMethodParameter(listClassType, null, "list")),
+            listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "list")),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(3, emptyList(), null, null),
+            ImmutableMethodImplementation(8, emptyList(), null, null),
         ).toMutable()
 
         prependShareHelper.addInstructions(
@@ -149,8 +149,41 @@ val moveOpenInNewTabPatch = bytecodePatch(
                 const/4 v1, 0x0
                 sput-object v1, Lju2;->pendingShareItem:Lkw8;
                 if-eqz p0, :end_prepend
-                const/4 v1, 0x0
-                invoke-virtual { p0, v1, v0 }, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
+                instance-of v1, p0, Ljava/util/List;
+                if-eqz v1, :try_fields
+                move-object v1, p0
+                check-cast v1, Ljava/util/List;
+                const/4 v2, 0x0
+                invoke-interface { v1, v2, v0 }, Ljava/util/List;->add(ILjava/lang/Object;)V
+                goto :end_prepend
+                :try_fields
+                invoke-virtual { p0 }, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+                move-result-object v1
+                invoke-virtual { v1 }, Ljava/lang/Class;->getDeclaredFields()[Ljava/lang/reflect/Field;
+                move-result-object v1
+                array-length v2, v1
+                const/4 v3, 0x0
+                :loop_fields
+                if-ge v3, v2, :fallback_append
+                aget-object v4, v1, v3
+                const/4 v5, 0x1
+                invoke-virtual { v4, v5 }, Ljava/lang/reflect/AccessibleObject;->setAccessible(Z)V
+                invoke-virtual { v4, p0 }, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v4
+                instance-of v5, v4, Ljava/util/List;
+                if-eqz v5, :next_field
+                check-cast v4, Ljava/util/List;
+                const/4 v5, 0x0
+                invoke-interface { v4, v5, v0 }, Ljava/util/List;->add(ILjava/lang/Object;)V
+                goto :end_prepend
+                :next_field
+                add-int/lit8 v3, v3, 0x1
+                goto :loop_fields
+                :fallback_append
+                instance-of v1, p0, $listClassType;
+                if-eqz v1, :end_prepend
+                check-cast p0, $listClassType;
+                invoke-virtual { p0, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
                 :end_prepend
                 return-void
             """.trimIndent(),
@@ -159,12 +192,12 @@ val moveOpenInNewTabPatch = bytecodePatch(
         val appendNewTabHelper = ImmutableMethod(
             populatorClass.type,
             "appendPendingNewTab",
-            listOf(ImmutableMethodParameter(listClassType, null, "list")),
+            listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "list")),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(2, emptyList(), null, null),
+            ImmutableMethodImplementation(4, emptyList(), null, null),
         ).toMutable()
 
         appendNewTabHelper.addInstructions(
@@ -175,6 +208,9 @@ val moveOpenInNewTabPatch = bytecodePatch(
                 const/4 v1, 0x0
                 sput-object v1, Lju2;->pendingNewTabItem:Lkw8;
                 if-eqz p0, :end_append
+                instance-of v1, p0, $listClassType;
+                if-eqz v1, :end_append
+                check-cast p0, $listClassType;
                 invoke-virtual { p0, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
                 :end_append
                 return-void
@@ -198,12 +234,12 @@ val moveOpenInNewTabPatch = bytecodePatch(
             PlannedEdit(
                 index = addShareInsn.location.index + 1,
                 isReplace = false,
-                smali = "invoke-static/range { v$linkGroupListReg .. v$linkGroupListReg }, Lju2;->appendPendingNewTab($listClassType)V",
+                smali = "invoke-static/range { v$linkGroupListReg .. v$linkGroupListReg }, Lju2;->appendPendingNewTab(Ljava/lang/Object;)V",
             ),
             PlannedEdit(
-                index = addNewTabInsn.location.index + 1,
+                index = addShareInsn.location.index + 1,
                 isReplace = false,
-                smali = "invoke-static/range { v$linkGroupListReg .. v$linkGroupListReg }, Lju2;->prependPendingShare($listClassType)V",
+                smali = "invoke-static/range { v$linkGroupListReg .. v$linkGroupListReg }, Lju2;->prependPendingShare(Ljava/lang/Object;)V",
             ),
         ).sortedByDescending { it.index }
 
