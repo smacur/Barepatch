@@ -10,6 +10,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -27,10 +28,10 @@ internal object ContextMenuBuildItemsFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-private data class PlannedEdit(
+private data class PatchAction(
     val index: Int,
-    val isReplace: Boolean,
-    val smali: String,
+    val replace: Boolean,
+    val code: String,
 )
 
 @Suppress("unused")
@@ -44,23 +45,22 @@ val moveOpenInNewTabPatch = bytecodePatch(
         val method = ContextMenuBuildItemsFingerprint.method
         val insns = method.instructions.toList()
 
-        fun isInvoke(opcode: Opcode) =
+        fun isInvoke(opcode: Opcode): Boolean =
             opcode == Opcode.INVOKE_VIRTUAL ||
                 opcode == Opcode.INVOKE_VIRTUAL_RANGE ||
                 opcode == Opcode.INVOKE_STATIC ||
                 opcode == Opcode.INVOKE_STATIC_RANGE
 
-        fun rangeArgReg(insn: com.android.tools.smali.dexlib2.iface.instruction.Instruction, argPosition: Int): Int {
-            return if (insn is FiveRegisterInstruction) {
-                when (argPosition) {
+        fun getArgReg(insn: Instruction, pos: Int): Int =
+            if (insn is FiveRegisterInstruction) {
+                when (pos) {
                     0 -> insn.registerC
                     1 -> insn.registerD
                     else -> insn.registerE
                 }
             } else {
-                (insn as RegisterRangeInstruction).startRegister + argPosition
+                (insn as RegisterRangeInstruction).startRegister + pos
             }
-        }
 
         val newTabJIndex = insns.indexOfFirst { insn ->
             isInvoke(insn.opcode) &&
@@ -68,42 +68,46 @@ val moveOpenInNewTabPatch = bytecodePatch(
                     it.definingClass == "Lju2;" && it.name == "j" && it.returnType == "Lkw8;"
                 } == true
         }
+        if (newTabJIndex < 0) return@execute
+
         val newTabItemReg = (insns[newTabJIndex + 1] as OneRegisterInstruction).registerA
 
-        val addNewTabInsn = insns.drop(newTabJIndex + 2).first { insn ->
-            if (!isInvoke(insn.opcode)) return@first false
-            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
-            ref.name == "E" && ref.parameterTypes.size == 1 && rangeArgReg(insn, 1) == newTabItemReg
-        }
+        val addNewTabInsn = insns.drop(newTabJIndex + 2).firstOrNull { insn ->
+            if (!isInvoke(insn.opcode)) return@firstOrNull false
+            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@firstOrNull false
+            ref.name == "E" && ref.parameterTypes.size == 1 && getArgReg(insn, 1) == newTabItemReg
+        } ?: return@execute
 
         val addRef = (addNewTabInsn as ReferenceInstruction).reference as MethodReference
-        val listClassType = addRef.definingClass.toString()
-        val addMethodName = addRef.name.toString()
-        val addParamType = addRef.parameterTypes[0].toString()
-        val addReturnType = addRef.returnType.toString()
-        val linkGroupListReg = rangeArgReg(addNewTabInsn, 0)
+        val listType = addRef.definingClass
+        val addName = addRef.name
+        val addParam = addRef.parameterTypes[0]
+        val addRet = addRef.returnType
+        val groupReg = getArgReg(addNewTabInsn, 0)
 
-        val shareCallIndex = insns.drop(newTabJIndex + 1).indexOfFirst { insn ->
+        val shareCallRelIndex = insns.drop(newTabJIndex + 1).indexOfFirst { insn ->
             if (!isInvoke(insn.opcode)) return@indexOfFirst false
             val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@indexOfFirst false
             if (ref.definingClass != "Lju2;" || ref.returnType != "Lkw8;") return@indexOfFirst false
             if (ref.name != "k" && ref.name != "i") return@indexOfFirst false
-            val firstArgReg = rangeArgReg(insn, 0)
-            val constInsn = insns.take(insn.location.index).lastOrNull { prev ->
-                prev is OneRegisterInstruction &&
-                    prev.registerA == firstArgReg &&
-                    prev is NarrowLiteralInstruction
+            val arg0Reg = getArgReg(insn, 0)
+            val prevConst = insns.take(insn.location.index).lastOrNull { prev ->
+                prev is NarrowLiteralInstruction &&
+                    prev is OneRegisterInstruction &&
+                    prev.registerA == arg0Reg
             } as? NarrowLiteralInstruction
-            constInsn?.narrowLiteral == 14
-        } + (newTabJIndex + 1)
+            prevConst?.narrowLiteral == 14
+        }
+        if (shareCallRelIndex < 0) return@execute
 
+        val shareCallIndex = newTabJIndex + 1 + shareCallRelIndex
         val shareItemReg = (insns[shareCallIndex + 1] as OneRegisterInstruction).registerA
 
-        val addShareInsn = insns.drop(shareCallIndex + 2).first { insn ->
-            if (!isInvoke(insn.opcode)) return@first false
-            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
-            ref.name == "E" && ref.parameterTypes.size == 1 && rangeArgReg(insn, 1) == shareItemReg
-        }
+        val addShareInsn = insns.drop(shareCallIndex + 2).firstOrNull { insn ->
+            if (!isInvoke(insn.opcode)) return@firstOrNull false
+            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@firstOrNull false
+            ref.name == "E" && ref.parameterTypes.size == 1 && getArgReg(insn, 1) == shareItemReg
+        } ?: return@execute
 
         populatorClass.fields.add(
             ImmutableField(
@@ -131,7 +135,7 @@ val moveOpenInNewTabPatch = bytecodePatch(
         val flushHelper = ImmutableMethod(
             populatorClass.type,
             "flushPendingItems",
-            listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "list")),
+            listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "target")),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
@@ -147,51 +151,51 @@ val moveOpenInNewTabPatch = bytecodePatch(
                 sput-object v1, Lju2;->pendingShareItem:Lkw8;
                 if-eqz v0, :check_new_tab
                 if-eqz p0, :check_new_tab
-                instance-of v3, p0, $listClassType
+                instance-of v3, p0, $listType
                 if-eqz v3, :check_new_tab
                 move-object v2, p0
-                check-cast v2, $listClassType
-                invoke-virtual { v2, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
+                check-cast v2, $listType
+                invoke-virtual { v2, v0 }, $listType->$addName($addParam)$addRet
                 :check_new_tab
                 sget-object v0, Lju2;->pendingNewTabItem:Lkw8;
                 sput-object v1, Lju2;->pendingNewTabItem:Lkw8;
-                if-eqz v0, :end_flush
-                if-eqz p0, :end_flush
-                instance-of v3, p0, $listClassType
-                if-eqz v3, :end_flush
+                if-eqz v0, :done
+                if-eqz p0, :done
+                instance-of v3, p0, $listType
+                if-eqz v3, :done
                 move-object v2, p0
-                check-cast v2, $listClassType
-                invoke-virtual { v2, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
-                :end_flush
+                check-cast v2, $listType
+                invoke-virtual { v2, v0 }, $listType->$addName($addParam)$addRet
+                :done
                 return-void
             """.trimIndent(),
         )
 
         populatorClass.methods.add(flushHelper)
 
-        val edits = listOf(
-            PlannedEdit(
+        val actions = listOf(
+            PatchAction(
                 index = addNewTabInsn.location.index,
-                isReplace = true,
-                smali = "sput-object v$newTabItemReg, Lju2;->pendingNewTabItem:Lkw8;",
+                replace = true,
+                code = "sput-object v$newTabItemReg, Lju2;->pendingNewTabItem:Lkw8;",
             ),
-            PlannedEdit(
+            PatchAction(
                 index = addShareInsn.location.index,
-                isReplace = true,
-                smali = "sput-object v$shareItemReg, Lju2;->pendingShareItem:Lkw8;",
+                replace = true,
+                code = "sput-object v$shareItemReg, Lju2;->pendingShareItem:Lkw8;",
             ),
-            PlannedEdit(
+            PatchAction(
                 index = addShareInsn.location.index + 1,
-                isReplace = false,
-                smali = "invoke-static/range { v$linkGroupListReg .. v$linkGroupListReg }, Lju2;->flushPendingItems(Ljava/lang/Object;)V",
+                replace = false,
+                code = "invoke-static/range { v$groupReg .. v$groupReg }, Lju2;->flushPendingItems(Ljava/lang/Object;)V",
             ),
         ).sortedByDescending { it.index }
 
-        for (edit in edits) {
-            if (edit.isReplace) {
-                method.replaceInstruction(edit.index, edit.smali)
+        for (action in actions) {
+            if (action.replace) {
+                method.replaceInstruction(action.index, action.code)
             } else {
-                method.addInstructions(edit.index, edit.smali)
+                method.addInstructions(action.index, action.code)
             }
         }
     }
