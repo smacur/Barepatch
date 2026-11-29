@@ -1,3 +1,9 @@
+## [1.0.0-dev.45](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.44...v1.0.0-dev.45) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* Refactor MoveOpenInNewTabPatch for clarity and functionality ([c87d410](https://github.com/smacur/Barepatch/commit/c87d410d32a565c4d20a194fd013ad1287e348c6))
+
 ## [1.0.0-dev.44](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.43...v1.0.0-dev.44) (2026-11-29)
 
 ### 🐛 Bug Fixes
