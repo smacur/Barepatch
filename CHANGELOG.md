@@ -1,3 +1,9 @@
+## [1.0.0-dev.30](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.29...v1.0.0-dev.30) (2026-11-29)
+
+### ✨ New Features
+
+* add 2.5x and 3.5x-5.0x playback speeds ([f1ec7ab](https://github.com/smacur/Barepatch/commit/f1ec7ab45a240cc39097027798565b9ee50291ae))
+
 ## [1.0.0-dev.29](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.28...v1.0.0-dev.29) (2026-11-29)
 
 ### 🐛 Bug Fixes

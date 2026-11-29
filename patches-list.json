@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.29",
+  "version": "1.0.0-dev.30",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
@@ -66,6 +66,14 @@
           ]
         }
       ],
+      "options": []
+    },
+    {
+      "name": "Extra playback speeds",
+      "description": "Adds 2.5x and 3.5x-5.0x (in 0.5x steps) to Bare Browser fullscreen player speed menu.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
       "options": []
     },
     {
