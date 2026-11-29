@@ -1,3 +1,9 @@
+## [1.0.0-dev.44](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.43...v1.0.0-dev.44) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* remove reflection descriptors causing lexer error in MoveOpenInNewTabPatch ([ec3af3f](https://github.com/smacur/Barepatch/commit/ec3af3fff004217b189e4f3836482422a619ba5a))
+
 ## [1.0.0-dev.43](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.42...v1.0.0-dev.43) (2026-11-29)
 
 ### 🐛 Bug Fixes
