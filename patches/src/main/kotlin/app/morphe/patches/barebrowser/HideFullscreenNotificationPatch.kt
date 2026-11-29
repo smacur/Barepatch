@@ -97,3 +97,4 @@ val hideFullscreenNotificationPatch = bytecodePatch(
         )
     }
 }
+
