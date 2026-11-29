@@ -18,10 +18,17 @@ internal object ExclusiveAccessBubbleUpdateFingerprint : Fingerprint(
     parameters = listOf("Ljava/lang/String;"),
 )
 
+internal object SnackbarManagerShowFingerprint : Fingerprint(
+    definingClass = "Ly8e;",
+    name = "q",
+    returnType = "V",
+    parameters = listOf("Ln8e;"),
+)
+
 @Suppress("unused")
 val hideFullscreenNotificationPatch = bytecodePatch(
     name = "Hide fullscreen notification",
-    description = "Hides the fullscreen mode exit instruction snackbar in Bare Browser.",
+    description = "Hides the fullscreen exit bubble and all snackbars (e.g. tab closed) while in fullscreen mode.",
     default = false,
 ) {
     execute {
@@ -37,5 +44,23 @@ val hideFullscreenNotificationPatch = bytecodePatch(
                 return-void
             """.trimIndent(),
         )
-    }
-}
+        SnackbarManagerShowFingerprint.method.addInstructions(
+            0,
+            """
+                iget-object v0, p0, Ly8e;->q:Landroidx/fragment/app/FragmentActivity;
+                if-eqz v0, :continue_snackbar
+                invoke-virtual { v0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+                move-result-object v0
+                if-eqz v0, :continue_snackbar
+                invoke-virtual { v0 }, Landroid/view/Window;->getAttributes()Landroid/view/WindowManager${'$'}LayoutParams;
+                move-result-object v1
+                if-eqz v1, :check_sysui
+                iget v1, v1, Landroid/view/WindowManager${'$'}LayoutParams;->flags:I
+                and-int/lit16 v1, v1, 0x400
+                if-eqz v1, :check_sysui
+                return-void
+                :check_sysui
+                invoke-virtual { v0 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
+                move-result-object v0
+                if-eqz v0, :continue_snackbar
+                invoke-virtual { v0 }, Landroid/view/View;->get
