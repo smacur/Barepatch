@@ -36,7 +36,7 @@ private data class PlannedEdit(
 @Suppress("unused")
 val moveOpenInNewTabPatch = bytecodePatch(
     name = "Move Open in new tab to bottom",
-    description = "Moves Share link to the top and Open in new tab right below Share link in the link context menu.",
+    description = "Moves Share link and Open in new tab to the end of the link context menu.",
     default = false,
 ) {
     execute {
@@ -130,95 +130,45 @@ val moveOpenInNewTabPatch = bytecodePatch(
             ).toMutable(),
         )
 
-        val prependShareHelper = ImmutableMethod(
+        val flushHelper = ImmutableMethod(
             populatorClass.type,
-            "prependPendingShare",
+            "flushPendingItems",
             listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "list")),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(8, emptyList(), null, null),
+            ImmutableMethodImplementation(3, emptyList(), null, null),
         ).toMutable()
 
-        prependShareHelper.addInstructions(
+        flushHelper.addInstructions(
             0,
             """
                 sget-object v0, Lju2;->pendingShareItem:Lkw8;
-                if-eqz v0, :end_prepend
                 const/4 v1, 0x0
                 sput-object v1, Lju2;->pendingShareItem:Lkw8;
-                if-eqz p0, :end_prepend
-                instance-of v1, p0, Ljava/util/List;
-                if-eqz v1, :try_fields
-                move-object v1, p0
-                check-cast v1, Ljava/util/List;
-                const/4 v2, 0x0
-                invoke-interface { v1, v2, v0 }, Ljava/util/List;->add(ILjava/lang/Object;)V
-                goto :end_prepend
-                :try_fields
-                invoke-virtual { p0 }, Ljava/lang/Object;->getClass()Ljava/lang/Class;
-                move-result-object v1
-                invoke-virtual { v1 }, Ljava/lang/Class;->getDeclaredFields()[Ljava/lang/reflect/Field;
-                move-result-object v1
-                array-length v2, v1
-                const/4 v3, 0x0
-                :loop_fields
-                if-ge v3, v2, :fallback_append
-                aget-object v4, v1, v3
-                const/4 v5, 0x1
-                invoke-virtual { v4, v5 }, Ljava/lang/reflect/AccessibleObject;->setAccessible(Z)V
-                invoke-virtual { v4, p0 }, Ljava/lang/reflect/Field;->get(Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object v4
-                instance-of v5, v4, Ljava/util/List;
-                if-eqz v5, :next_field
-                check-cast v4, Ljava/util/List;
-                const/4 v5, 0x0
-                invoke-interface { v4, v5, v0 }, Ljava/util/List;->add(ILjava/lang/Object;)V
-                goto :end_prepend
-                :next_field
-                add-int/lit8 v3, v3, 0x1
-                goto :loop_fields
-                :fallback_append
-                instance-of v1, p0, $listClassType;
-                if-eqz v1, :end_prepend
-                check-cast p0, $listClassType;
-                invoke-virtual { p0, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
-                :end_prepend
-                return-void
-            """.trimIndent(),
-        )
-
-        val appendNewTabHelper = ImmutableMethod(
-            populatorClass.type,
-            "appendPendingNewTab",
-            listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "list")),
-            "V",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-            null,
-            null,
-            ImmutableMethodImplementation(4, emptyList(), null, null),
-        ).toMutable()
-
-        appendNewTabHelper.addInstructions(
-            0,
-            """
+                if-eqz v0, :check_new_tab
+                if-eqz p0, :check_new_tab
+                instance-of v2, p0, $listClassType
+                if-eqz v2, :check_new_tab
+                move-object v2, p0
+                check-cast v2, $listClassType
+                invoke-virtual { v2, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
+                :check_new_tab
                 sget-object v0, Lju2;->pendingNewTabItem:Lkw8;
-                if-eqz v0, :end_append
-                const/4 v1, 0x0
                 sput-object v1, Lju2;->pendingNewTabItem:Lkw8;
-                if-eqz p0, :end_append
-                instance-of v1, p0, $listClassType;
-                if-eqz v1, :end_append
-                check-cast p0, $listClassType;
+                if-eqz v0, :end_flush
+                if-eqz p0, :end_flush
+                instance-of v1, p0, $listClassType
+                if-eqz v1, :end_flush
+                check-cast p0, $listClassType
                 invoke-virtual { p0, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
-                :end_append
+                :end_flush
                 return-void
             """.trimIndent(),
         )
 
-        populatorClass.methods.add(prependShareHelper)
-        populatorClass.methods.add(appendNewTabHelper)
+        populatorClass.methods.add(flushHelper)
 
         val edits = listOf(
             PlannedEdit(
@@ -234,12 +184,7 @@ val moveOpenInNewTabPatch = bytecodePatch(
             PlannedEdit(
                 index = addShareInsn.location.index + 1,
                 isReplace = false,
-                smali = "invoke-static/range { v$linkGroupListReg .. v$linkGroupListReg }, Lju2;->appendPendingNewTab(Ljava/lang/Object;)V",
-            ),
-            PlannedEdit(
-                index = addShareInsn.location.index + 1,
-                isReplace = false,
-                smali = "invoke-static/range { v$linkGroupListReg .. v$linkGroupListReg }, Lju2;->prependPendingShare(Ljava/lang/Object;)V",
+                smali = "invoke-static/range { v$linkGroupListReg .. v$linkGroupListReg }, Lju2;->flushPendingItems(Ljava/lang/Object;)V",
             ),
         ).sortedByDescending { it.index }
 
