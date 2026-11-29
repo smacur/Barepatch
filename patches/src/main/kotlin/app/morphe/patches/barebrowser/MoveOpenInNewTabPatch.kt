@@ -12,6 +12,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
@@ -75,9 +76,9 @@ val moveOpenInNewTabPatch = bytecodePatch(
 
         val insns = method.instructions.toList()
 
-        // Pierwsze wywołanie ju2.j(IZ)Lkw8; to j(3, zA) -> "Otwórz w nowej karcie"
+        // Pierwsze wywołanie ju2.j(IZ)Lkw8; -> j(3, zA) ("Otwórz w nowej karcie")
         val jCallIndex = insns.indexOfFirst { insn ->
-            insn.opcode == Opcode.INVOKE_VIRTUAL &&
+            (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
                 ((insn as ReferenceInstruction).reference as? MethodReference)?.let {
                     it.definingClass == "Lju2;" && it.name == "j" && it.returnType == "Lkw8;"
                 } == true
@@ -85,29 +86,39 @@ val moveOpenInNewTabPatch = bytecodePatch(
 
         val itemReg = (insns[jCallIndex + 1] as OneRegisterInstruction).registerA
 
-        // Pierwsze lw8.E(kw8) po j(3, zA), które dodaje ten konkretny element
+        // Pierwsze lw8.E(kw8) po j(3, zA) dodające ten element
         val addCallInsn = insns.drop(jCallIndex + 2).first { insn ->
-            insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                ((insn as ReferenceInstruction).reference as? MethodReference)?.let {
-                    it.definingClass == "Llw8;" && it.name == "E"
-                } == true &&
-                (insn as FiveRegisterInstruction).registerD == itemReg
+            val isInvoke = insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+            if (!isInvoke) return@first false
+            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
+            if (ref.name != "E" || ref.parameterTypes.size != 1 || ref.parameterTypes[0] != "Lkw8;") return@first false
+            val argReg = if (insn is FiveRegisterInstruction) {
+                insn.registerD
+            } else {
+                (insn as RegisterRangeInstruction).startRegister + 1
+            }
+            argReg == itemReg
         }
 
-        // Pierwsze lw8.isEmpty() po dodaniu -> koniec grupy linku (po "Udostępnij link")
+        // Pierwsze isEmpty() po dodaniu -> koniec grupy linku (po "Udostępnij link")
         val isEmptyInsn = insns.drop(addCallInsn.location.index + 1).first { insn ->
-            insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                ((insn as ReferenceInstruction).reference as? MethodReference)?.let {
-                    it.definingClass == "Llw8;" && it.name == "isEmpty"
-                } == true
+            val isInvoke = insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+            if (!isInvoke) return@first false
+            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
+            ref.name == "isEmpty" && ref.returnType == "Z"
         }
-        val listReg = (isEmptyInsn as FiveRegisterInstruction).registerC
 
-        // Najpierw wstawiamy na dole (wyższy indeks), potem podmieniamy wyżej
+        val listReg = if (isEmptyInsn is FiveRegisterInstruction) {
+            isEmptyInsn.registerC
+        } else {
+            (isEmptyInsn as RegisterRangeInstruction).startRegister
+        }
+
+        // Najpierw wstawiamy na końcu grupy (wyższy indeks), potem podmieniamy wyżej
         method.addInstructions(
             isEmptyInsn.location.index,
             """
-                invoke-static { v$listReg }, Lju2;->appendPendingNewTab(Llw8;)V
+                invoke-static/range { v$listReg .. v$listReg }, Lju2;->appendPendingNewTab(Llw8;)V
             """.trimIndent(),
         )
 
