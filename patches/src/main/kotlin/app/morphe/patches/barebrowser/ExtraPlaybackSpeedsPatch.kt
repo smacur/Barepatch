@@ -2,13 +2,25 @@ package app.morphe.patches.barebrowser
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
 internal object PlayerSpeedsClinitFingerprint : Fingerprint(
     definingClass = "Lv81;",
     name = "<clinit>",
     returnType = "V",
     parameters = emptyList(),
+)
+
+internal object PlayerSpeedMenuClickFingerprint : Fingerprint(
+    definingClass = "Lg81;",
+    name = "onClick",
+    returnType = "V",
+    parameters = listOf("Landroid/view/View;"),
 )
 
 @Suppress("unused")
@@ -46,5 +58,13 @@ val extraPlaybackSpeedsPatch = bytecodePatch(
                 .end array-data
             """.trimIndent(),
         )
+
+        val clickMethod = PlayerSpeedMenuClickFingerprint.method
+        val limitInsn = clickMethod.instructions.first {
+            (it.opcode == Opcode.CONST_16 || it.opcode == Opcode.CONST) &&
+                (it as NarrowLiteralInstruction).narrowLiteral == 9
+        }
+        val reg = (limitInsn as OneRegisterInstruction).registerA
+        clickMethod.replaceInstruction(limitInsn.location.index, "const/16 v$reg, 0xe")
     }
 }
