@@ -62,7 +62,6 @@ val moveOpenInNewTabPatch = bytecodePatch(
             }
         }
 
-        // 1. Wywołanie ju2.j(IZ)Lkw8; -> "Otwórz w nowej karcie"
         val newTabJIndex = insns.indexOfFirst { insn ->
             isInvoke(insn.opcode) &&
                 ((insn as ReferenceInstruction).reference as? MethodReference)?.let {
@@ -84,7 +83,6 @@ val moveOpenInNewTabPatch = bytecodePatch(
         val addReturnType = addRef.returnType.toString()
         val linkGroupListReg = rangeArgReg(addNewTabInsn, 0)
 
-        // 2. Wywołanie k(14, 15) lub i(14, ...) -> "Udostępnij link" (literał 14 w pierwszym argumencie)
         val shareCallIndex = insns.drop(newTabJIndex + 1).indexOfFirst { insn ->
             if (!isInvoke(insn.opcode)) return@indexOfFirst false
             val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@indexOfFirst false
@@ -138,7 +136,7 @@ val moveOpenInNewTabPatch = bytecodePatch(
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(3, emptyList(), null, null),
+            ImmutableMethodImplementation(4, emptyList(), null, null),
         ).toMutable()
 
         flushHelper.addInstructions(
@@ -149,8 +147,8 @@ val moveOpenInNewTabPatch = bytecodePatch(
                 sput-object v1, Lju2;->pendingShareItem:Lkw8;
                 if-eqz v0, :check_new_tab
                 if-eqz p0, :check_new_tab
-                instance-of v2, p0, $listClassType
-                if-eqz v2, :check_new_tab
+                instance-of v3, p0, $listClassType
+                if-eqz v3, :check_new_tab
                 move-object v2, p0
                 check-cast v2, $listClassType
                 invoke-virtual { v2, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
@@ -159,10 +157,11 @@ val moveOpenInNewTabPatch = bytecodePatch(
                 sput-object v1, Lju2;->pendingNewTabItem:Lkw8;
                 if-eqz v0, :end_flush
                 if-eqz p0, :end_flush
-                instance-of v1, p0, $listClassType
-                if-eqz v1, :end_flush
-                check-cast p0, $listClassType
-                invoke-virtual { p0, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
+                instance-of v3, p0, $listClassType
+                if-eqz v3, :end_flush
+                move-object v2, p0
+                check-cast v2, $listClassType
+                invoke-virtual { v2, v0 }, $listClassType->$addMethodName($addParamType)$addReturnType
                 :end_flush
                 return-void
             """.trimIndent(),
