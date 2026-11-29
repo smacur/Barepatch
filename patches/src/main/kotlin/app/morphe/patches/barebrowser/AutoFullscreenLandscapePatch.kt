@@ -18,13 +18,6 @@ internal object ChromeTabbedOnConfigChangedFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/res/Configuration;"),
 )
 
-internal object BarePlayerNoopCallbackInitFingerprint : Fingerprint(
-    definingClass = "Ly71;",
-    name = "<init>",
-    returnType = "V",
-    parameters = emptyList(),
-)
-
 internal object BarePlayerBridgeOnResultFingerprint : Fingerprint(
     definingClass = "Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;",
     name = "onResult",
@@ -40,7 +33,8 @@ val autoFullscreenLandscapePatch = bytecodePatch(
 ) {
     execute {
         val activityClass = ChromeTabbedOnConfigChangedFingerprint.classDef
-        val callbackClass = BarePlayerNoopCallbackInitFingerprint.classDef
+        val bridgeClass = BarePlayerBridgeOnResultFingerprint.classDef
+        val bridgeType = bridgeClass.type
 
         val probePlayingJs =
             "const vids=bp.all(document,[]);" +
@@ -56,12 +50,23 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 "i.k='video';i.playing=true;i.a=score;" +
                 "return i;"
 
-        callbackClass.fields.add(
+        bridgeClass.fields.add(
             ImmutableField(
-                callbackClass.type,
+                bridgeType,
+                "autoFsCb",
+                "Lorg/chromium/base/Callback;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                null,
+            ).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(
+                bridgeType,
                 "autoFsWc",
                 "Lorg/chromium/content_public/browser/WebContents;",
-                AccessFlags.PUBLIC.value,
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
                 null,
                 null,
                 null,
@@ -69,7 +74,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         )
 
         val callbackHelperMethod = ImmutableMethod(
-            callbackClass.type,
+            bridgeType,
             "onAutoFsResult",
             listOf(
                 ImmutableMethodParameter("Lorg/chromium/base/Callback;", null, "cb"),
@@ -85,10 +90,13 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         callbackHelperMethod.addInstructions(
             0,
             """
-                instance-of v0, p0, Ly71;
+                sget-object v0, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
                 if-eqz v0, :end_cb
-                check-cast p0, Ly71;
-                iget-object v0, p0, Ly71;->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
+                if-ne p0, v0, :end_cb
+                const/4 v1, 0x0
+                sput-object v1, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
+                sget-object v0, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
+                sput-object v1, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
                 if-eqz v0, :end_cb
                 invoke-interface { v0 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
                 move-result v1
@@ -109,18 +117,18 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 const/4 v3, 0x1
                 new-instance v4, Ly71;
                 invoke-direct { v4 }, Ly71;-><init>()V
-                invoke-static { v0, v1, v2, v3, v4 }, Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;->b(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
+                invoke-static { v0, v1, v2, v3, v4 }, $bridgeType->b(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
                 :end_cb
                 return-void
             """.trimIndent(),
         )
 
-        callbackClass.methods.add(callbackHelperMethod)
+        bridgeClass.methods.add(callbackHelperMethod)
 
         BarePlayerBridgeOnResultFingerprint.method.addInstructions(
             0,
             """
-                invoke-static { p0, p1 }, Ly71;->onAutoFsResult(Lorg/chromium/base/Callback;Ljava/lang/String;)V
+                invoke-static { p0, p1 }, $bridgeType->onAutoFsResult(Lorg/chromium/base/Callback;Ljava/lang/String;)V
             """.trimIndent(),
         )
 
@@ -170,11 +178,12 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 if-nez v0, :end_auto_fs
                 new-instance v2, Ly71;
                 invoke-direct { v2 }, Ly71;-><init>()V
-                iput-object v1, v2, Ly71;->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
+                sput-object v2, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
+                sput-object v1, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
                 const-string v3, "$probePlayingJs"
                 invoke-static { v3 }, Le81;->a(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v3
-                invoke-static { v1, v3, v2 }, Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;->a(Lorg/chromium/content_public/browser/WebContents;Ljava/lang/String;Lorg/chromium/base/Callback;)V
+                invoke-static { v1, v3, v2 }, $bridgeType->a(Lorg/chromium/content_public/browser/WebContents;Ljava/lang/String;Lorg/chromium/base/Callback;)V
                 :end_auto_fs
                 return-void
             """.trimIndent(),
