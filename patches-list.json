@@ -1,10 +1,18 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.0-dev.31",
+  "version": "1.0.0-dev.32",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
       "description": "Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
+      "name": "Auto fullscreen on landscape",
+      "description": "Automatically enters fullscreen when rotating to landscape while a video is playing.",
       "default": false,
       "category": null,
       "compatiblePackages": null,

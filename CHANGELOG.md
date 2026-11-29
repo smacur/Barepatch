@@ -1,3 +1,9 @@
+## [1.0.0-dev.32](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.31...v1.0.0-dev.32) (2026-11-29)
+
+### ✨ New Features
+
+* add auto fullscreen on landscape orientation ([cfce392](https://github.com/smacur/Barepatch/commit/cfce392f3330348c0a78022d3a4860a010998b67))
+
 ## [1.0.0-dev.31](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.30...v1.0.0-dev.31) (2026-11-29)
 
 ### 🐛 Bug Fixes

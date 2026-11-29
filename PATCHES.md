@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.31** (`dev`) · **9 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.32** (`dev`) · **10 patches** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -19,6 +19,7 @@
 | Patch | Details |
 |---|---|
 | **Auto PiP in fullscreen player** | Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player. |
+| **Auto fullscreen on landscape** | Automatically enters fullscreen when rotating to landscape while a video is playing. |
 | **Better video gestures** | Makes Bare Browser fullscreen player scrubbing 2x full-video range, ultra-responsive, and reveals the seekbar while scrubbing. |
 | **Cast button in fullscreen player** | Adds a native Cast button to the Bare Browser fullscreen player top bar supporting Cast SDK v1/v3, Presentation API, visible player Cast buttons, and Remote Playback. |
 | **Custom New Tab URL from Homepage** | Redirects new tabs to the custom homepage URL configured in Bare Browser settings. |
