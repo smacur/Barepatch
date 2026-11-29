@@ -32,6 +32,8 @@ val hideFullscreenNotificationPatch = bytecodePatch(
     default = false,
 ) {
     execute {
+        val lpType = "Landroid/view/WindowManager\$LayoutParams;"
+
         ExclusiveAccessBubbleShowFingerprint.method.addInstructions(
             0,
             """
@@ -52,10 +54,10 @@ val hideFullscreenNotificationPatch = bytecodePatch(
                 invoke-virtual { v0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
                 move-result-object v0
                 if-eqz v0, :continue_snackbar
-                invoke-virtual { v0 }, Landroid/view/Window;->getAttributes()Landroid/view/WindowManager${'$'}LayoutParams;
+                invoke-virtual { v0 }, Landroid/view/Window;->getAttributes()$lpType
                 move-result-object v1
                 if-eqz v1, :check_sysui
-                iget v1, v1, Landroid/view/WindowManager${'$'}LayoutParams;->flags:I
+                iget v1, v1, $lpType->flags:I
                 and-int/lit16 v1, v1, 0x400
                 if-eqz v1, :check_sysui
                 return-void
@@ -63,4 +65,13 @@ val hideFullscreenNotificationPatch = bytecodePatch(
                 invoke-virtual { v0 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
                 move-result-object v0
                 if-eqz v0, :continue_snackbar
-                invoke-virtual { v0 }, Landroid/view/View;->get
+                invoke-virtual { v0 }, Landroid/view/View;->getSystemUiVisibility()I
+                move-result v0
+                and-int/lit8 v0, v0, 0x6
+                if-eqz v0, :continue_snackbar
+                return-void
+                :continue_snackbar
+            """.trimIndent(),
+        )
+    }
+}
