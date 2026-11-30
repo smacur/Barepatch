@@ -56,7 +56,6 @@ val moveOpenInNewTabPatch = bytecodePatch(
                 (insn as RegisterRangeInstruction).startRegister + pos
             }
 
-        // 1. ju2.j(3, zA) -> "Otwórz w nowej karcie"
         val newTabJIndex = insns.indexOfFirst { insn ->
             isInvoke(insn.opcode) &&
                 ((insn as ReferenceInstruction).reference as? MethodReference)?.let {
@@ -65,12 +64,4 @@ val moveOpenInNewTabPatch = bytecodePatch(
         }
         val newTabItemReg = (insns[newTabJIndex + 1] as OneRegisterInstruction).registerA
 
-        val addNewTabInsn = insns.drop(newTabJIndex + 2).first { insn ->
-            if (!isInvoke(insn.opcode)) return@first false
-            val ref = (insn as ReferenceInstruction).reference as? MethodReference ?: return@first false
-            ref.name == "E" && ref.parameterTypes.size == 1 && argReg(insn, 1) == newTabItemReg
-        }
-        val groupReg = argReg(addNewTabInsn, 0)
-
-        // 2. ju2.k(14, 15) / ju2.i(14, ...) -> "Udostępnij link"
-        var shareCallIndex = -1
+        val addNewTabInsn = insns.drop(newTabJIndex + 2).first { insn
