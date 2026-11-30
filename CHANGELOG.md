@@ -1,3 +1,11 @@
+## [1.0.0-dev.47](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.46...v1.0.0-dev.47) (2026-11-30)
+
+### 🐛 Bug Fixes
+
+* Refactor MoveOpenInNewTabPatch and add new functionality ([97e0f29](https://github.com/smacur/Barepatch/commit/97e0f294d56024ed7ca70190fd958b34f2500d85))
+* Refactor search for 'Open in New Tab' instruction ([49fab10](https://github.com/smacur/Barepatch/commit/49fab10c3f7efb3c255f4e98d660b31834c941bb))
+* use tl8.add(0, item) to put Share link at top and Open in new tab at bottom ([634b43b](https://github.com/smacur/Barepatch/commit/634b43b2021d09c4829e9ff165877cdd38224ffc))
+
 ## [1.0.0-dev.46](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.45...v1.0.0-dev.46) (2026-11-29)
 
 ### 🐛 Bug Fixes
