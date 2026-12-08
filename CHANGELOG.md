@@ -1,3 +1,13 @@
+## [1.0.0-dev.48](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.47...v1.0.0-dev.48) (2026-12-08)
+
+### ✨ New Features
+
+* Add Force web Google Pay patch ([de133f7](https://github.com/smacur/Barepatch/commit/de133f71fd11ebea2cde82c94a4e13426b3fa79e))
+
+### 🐛 Bug Fixes
+
+* Use Compatibility object in Force web Google Pay patch ([05bf807](https://github.com/smacur/Barepatch/commit/05bf807b13a9f76462d0eb78ae6e52d130d8986a))
+
 ## [1.0.0-dev.47](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.46...v1.0.0-dev.47) (2026-11-30)
 
 ### 🐛 Bug Fixes

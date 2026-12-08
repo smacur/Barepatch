@@ -1,6 +1,14 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0-dev.47** (`dev`) · **11 patches** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.0.0-dev.48** (`dev`) · **12 patches** across **2 apps** · back to [README](README.md)
+
+---
+
+## Bare Browser (org.barebrowser)
+
+| Patch | Details |
+|---|---|
+| **Force web Google Pay** | Disables Android payment app lookup so Google Pay falls back to web checkout instead of failing with OR_BIBED_11. |
 
 ---
 
