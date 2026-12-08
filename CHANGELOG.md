@@ -1,3 +1,9 @@
+## [1.0.0-dev.49](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.48...v1.0.0-dev.49) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* google pay ([c3be3a7](https://github.com/smacur/Barepatch/commit/c3be3a7972811da6e4d2aeaada7bd9ca265f9dd8))
+
 ## [1.0.0-dev.48](https://github.com/smacur/Barepatch/compare/v1.0.0-dev.47...v1.0.0-dev.48) (2026-12-08)
 
 ### ✨ New Features
