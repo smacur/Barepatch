@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-20T07:41:37",
-  "description": "## [1.0.1](https://github.com/smacur/Barepatch/compare/v1.0.0...v1.0.1) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* auto pip ([600de59](https://github.com/smacur/Barepatch/commit/600de595145f3e45786d15c07cb3abafa29b7fa1))\n* pip activity ([da620e9](https://github.com/smacur/Barepatch/commit/da620e98425b5a030125f95c662293f463c8e030))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "created_at": "2026-12-20T07:53:35",
+  "description": "## [1.0.2](https://github.com/smacur/Barepatch/compare/v1.0.1...v1.0.2) (2026-12-20)\n\n### 🐛 Bug Fixes\n\n* auto landscape ([439f284](https://github.com/smacur/Barepatch/commit/439f284a089ef7a3f06e2f22782091e78d10c013))\n* fullscreen ([2616bd1](https://github.com/smacur/Barepatch/commit/2616bd1f54dcceb58c6d6c141890f186b6c17118))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.2/patches-1.0.2.mpp",
   "signature_download_url": "",
-  "version": "1.0.1"
+  "version": "1.0.2"
 }

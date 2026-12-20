@@ -1,3 +1,10 @@
+## [1.0.2](https://github.com/smacur/Barepatch/compare/v1.0.1...v1.0.2) (2026-12-20)
+
+### 🐛 Bug Fixes
+
+* auto landscape ([439f284](https://github.com/smacur/Barepatch/commit/439f284a089ef7a3f06e2f22782091e78d10c013))
+* fullscreen ([2616bd1](https://github.com/smacur/Barepatch/commit/2616bd1f54dcceb58c6d6c141890f186b6c17118))
+
 ## [1.0.1](https://github.com/smacur/Barepatch/compare/v1.0.0...v1.0.1) (2026-12-20)
 
 ### 🐛 Bug Fixes
