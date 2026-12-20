@@ -13,9 +13,9 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal object ChromeTabbedOnConfigChangedFingerprint : Fingerprint(
     definingClass = "Lorg/chromium/chrome/browser/ChromeTabbedActivity;",
-    name = "P1",
     returnType = "V",
     parameters = listOf("Landroid/content/res/Configuration;"),
+    strings = listOf("ChromeTabbedActivity.performOnConfigurationChanged"),
 )
 
 internal object BarePlayerBridgeOnResultFingerprint : Fingerprint(
@@ -94,108 +94,4 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 if-eqz v0, :end_cb
                 if-ne p0, v0, :end_cb
                 const/4 v1, 0x0
-                sput-object v1, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
-                sget-object v0, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
-                sput-object v1, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
-                if-eqz v0, :end_cb
-                invoke-interface { v0 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
-                move-result v1
-                if-nez v1, :end_cb
-                if-eqz p1, :end_cb
-                const/4 v1, 0x1
-                invoke-static { p1, v1 }, Lc81;->b(Ljava/lang/String;Z)Lb81;
-                move-result-object v1
-                if-eqz v1, :end_cb
-                iget-object v2, v1, Lb81;->b:Lorg/json/JSONObject;
-                if-eqz v2, :end_cb
-                const-string v3, "playing"
-                invoke-virtual { v2, v3 }, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;)Z
-                move-result v2
-                if-eqz v2, :end_cb
-                iget v1, v1, Lb81;->a:I
-                sget-object v2, Le81;->c:Ljava/lang/String;
-                const/4 v3, 0x1
-                new-instance v4, Ly71;
-                invoke-direct { v4 }, Ly71;-><init>()V
-                invoke-static { v0, v1, v2, v3, v4 }, $bridgeType->b(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
-                :end_cb
-                return-void
-            """.trimIndent(),
-        )
-
-        bridgeClass.methods.add(callbackHelperMethod)
-
-        BarePlayerBridgeOnResultFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static { p0, p1 }, $bridgeType->onAutoFsResult(Lorg/chromium/base/Callback;Ljava/lang/String;)V
-            """.trimIndent(),
-        )
-
-        val helperMethod = ImmutableMethod(
-            activityClass.type,
-            "autoFullscreenOnLandscape",
-            listOf(ImmutableMethodParameter("Landroid/content/res/Configuration;", null, "config")),
-            "V",
-            AccessFlags.PRIVATE.value,
-            null,
-            null,
-            ImmutableMethodImplementation(8, emptyList(), null, null),
-        ).toMutable()
-
-        helperMethod.addInstructions(
-            0,
-            """
-                if-eqz p1, :end_auto_fs
-                iget v0, p1, Landroid/content/res/Configuration;->orientation:I
-                const/4 v1, 0x2
-                if-ne v0, v1, :end_auto_fs
-                invoke-virtual { p0 }, Landroid/app/Activity;->isInPictureInPictureMode()Z
-                move-result v0
-                if-nez v0, :end_auto_fs
-                invoke-virtual { p0 }, Landroid/app/Activity;->isInMultiWindowMode()Z
-                move-result v0
-                if-nez v0, :end_auto_fs
-                sget-object v0, Lc81;->L:Ljava/util/WeakHashMap;
-                invoke-virtual { v0, p0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object v0
-                check-cast v0, Lc81;
-                if-eqz v0, :check_tab
-                iget-object v0, v0, Lc81;->t:Lv81;
-                if-nez v0, :end_auto_fs
-                :check_tab
-                invoke-virtual { p0 }, Lorg/chromium/chrome/browser/ChromeTabbedActivity;->m2()Lorg/chromium/chrome/browser/tab/Tab;
-                move-result-object v0
-                if-eqz v0, :end_auto_fs
-                invoke-interface { v0 }, Lorg/chromium/chrome/browser/tab/Tab;->isDestroyed()Z
-                move-result v1
-                if-nez v1, :end_auto_fs
-                invoke-interface { v0 }, Lorg/chromium/chrome/browser/tab/Tab;->getWebContents()Lorg/chromium/content_public/browser/WebContents;
-                move-result-object v1
-                if-eqz v1, :end_auto_fs
-                invoke-interface { v1 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
-                move-result v0
-                if-nez v0, :end_auto_fs
-                new-instance v2, Ly71;
-                invoke-direct { v2 }, Ly71;-><init>()V
-                sput-object v2, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
-                sput-object v1, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
-                const-string v3, "$probePlayingJs"
-                invoke-static { v3 }, Le81;->a(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v3
-                invoke-static { v1, v3, v2 }, $bridgeType->a(Lorg/chromium/content_public/browser/WebContents;Ljava/lang/String;Lorg/chromium/base/Callback;)V
-                :end_auto_fs
-                return-void
-            """.trimIndent(),
-        )
-
-        activityClass.methods.add(helperMethod)
-
-        ChromeTabbedOnConfigChangedFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-direct { p0, p1 }, Lorg/chromium/chrome/browser/ChromeTabbedActivity;->autoFullscreenOnLandscape(Landroid/content/res/Configuration;)V
-            """.trimIndent(),
-        )
-    }
-}
+                sput-object v1, $bridgeType->autoFsCb:Lorg/chromium/base
