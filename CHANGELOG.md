@@ -1,3 +1,9 @@
+## [1.0.23](https://github.com/smacur/Barepatch/compare/v1.0.22...v1.0.23) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Refactor IncognitoUndoPatch to enhance observer detection ([11d665c](https://github.com/smacur/Barepatch/commit/11d665ce4b84f6e2f8d15a4b3272561bcedef63b))
+
 ## [1.0.22](https://github.com/smacur/Barepatch/compare/v1.0.21...v1.0.22) (2026-12-21)
 
 ### 🐛 Bug Fixes
