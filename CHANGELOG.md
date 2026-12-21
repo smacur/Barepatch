@@ -1,3 +1,9 @@
+## [1.0.17](https://github.com/smacur/Barepatch/compare/v1.0.16...v1.0.17) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Refactor CustomNewTabPatch to use HomepageSettings ([5eb2ebe](https://github.com/smacur/Barepatch/commit/5eb2ebebe6012e2cd5449bb3746b62c723f7a9d6))
+
 ## [1.0.16](https://github.com/smacur/Barepatch/compare/v1.0.15...v1.0.16) (2026-12-21)
 
 ### 🐛 Bug Fixes
