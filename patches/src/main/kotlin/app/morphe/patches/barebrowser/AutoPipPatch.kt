@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -39,7 +40,9 @@ val autoPipPatch = bytecodePatch(
 
         // Jedyna metoda (Z)Z w kontrolerze PiP (dawne b(Z)Z)
         val shouldAttemptMethod = pipClass.methods.first {
-            it.returnType == "Z" && it.parameterTypes == listOf("Z")
+            it.returnType == "Z" &&
+                it.parameterTypes.size == 1 &&
+                it.parameterTypes[0].toString() == "Z"
         }
 
         // Jedyne pole obiektowe czytane w metodzie aktualizującej PiP (dawne d:Lty2;)
@@ -70,8 +73,9 @@ val autoPipPatch = bytecodePatch(
         val playerReadyMethod = playerViewClass.methods.first { method ->
             method.returnType == "V" &&
                 method.parameterTypes.isEmpty() &&
-                method.implementation?.instructions?.any {
-                    it is WideLiteralInstruction && it.wideLiteral == 0x154L
+                method.implementation?.instructions?.any { insn ->
+                    (insn is WideLiteralInstruction && insn.wideLiteral == 0x154L) ||
+                        (insn is NarrowLiteralInstruction && insn.narrowLiteral == 0x154)
                 } == true
         }
 
