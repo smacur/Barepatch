@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T09:21:39",
-  "description": "## [1.0.11](https://github.com/smacur/Barepatch/compare/v1.0.10...v1.0.11) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Enhance video gesture controls detection ([ffafecb](https://github.com/smacur/Barepatch/commit/ffafecb8550d3266505f504c58df292d710763d5))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.11/patches-1.0.11.mpp",
+  "created_at": "2026-12-21T09:26:34",
+  "description": "## [1.0.12](https://github.com/smacur/Barepatch/compare/v1.0.11...v1.0.12) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Refactor CreateNewTabFingerprint parameters and methods ([86e0fb7](https://github.com/smacur/Barepatch/commit/86e0fb76f43b03564d5ad93c38d98374db3819f3))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.12/patches-1.0.12.mpp",
   "signature_download_url": "",
-  "version": "1.0.11"
+  "version": "1.0.12"
 }

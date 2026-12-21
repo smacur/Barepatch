@@ -1,3 +1,9 @@
+## [1.0.12](https://github.com/smacur/Barepatch/compare/v1.0.11...v1.0.12) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Refactor CreateNewTabFingerprint parameters and methods ([86e0fb7](https://github.com/smacur/Barepatch/commit/86e0fb76f43b03564d5ad93c38d98374db3819f3))
+
 ## [1.0.11](https://github.com/smacur/Barepatch/compare/v1.0.10...v1.0.11) (2026-12-21)
 
 ### 🐛 Bug Fixes
