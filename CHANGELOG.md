@@ -1,3 +1,9 @@
+## [1.0.20](https://github.com/smacur/Barepatch/compare/v1.0.19...v1.0.20) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Implement fullscreen state management in SnackbarManager ([b5ad68e](https://github.com/smacur/Barepatch/commit/b5ad68eee35f85b1a22778b36d7a7d46a35fe3e7))
+
 ## [1.0.19](https://github.com/smacur/Barepatch/compare/v1.0.18...v1.0.19) (2026-12-21)
 
 ### 🐛 Bug Fixes
