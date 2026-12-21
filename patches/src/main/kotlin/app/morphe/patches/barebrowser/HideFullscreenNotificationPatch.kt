@@ -3,8 +3,10 @@ package app.morphe.patches.barebrowser
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -50,16 +52,10 @@ val hideFullscreenNotificationPatch = bytecodePatch(
 ) {
     execute {
         runCatching {
-            ExclusiveAccessBubbleShowFingerprint.method.addInstructions(
-                0,
-                "return-void",
-            )
+            ExclusiveAccessBubbleShowFingerprint.method.addInstructions(0, "return-void")
         }
         runCatching {
-            ExclusiveAccessBubbleUpdateFingerprint.method.addInstructions(
-                0,
-                "return-void",
-            )
+            ExclusiveAccessBubbleUpdateFingerprint.method.addInstructions(0, "return-void")
         }
 
         val snackbarClass = SnackbarManagerShowFingerprint.classDef
@@ -81,6 +77,77 @@ val hideFullscreenNotificationPatch = bytecodePatch(
         val playerViewField = controllerClass.fields.firstOrNull { it.type == playerViewType }
             ?: error("HideFsNotif: nie znaleziono playerViewField ($playerViewType) w $controllerType")
 
+        snackbarClass.fields.add(
+            ImmutableField(
+                snackbarType,
+                "isBareFullscreen",
+                "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                null,
+            ).toMutable(),
+        )
+
+        val setFsOnMethod = ImmutableMethod(
+            snackbarType,
+            "setBareFullscreenOn",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(1, emptyList(), null, null),
+        ).toMutable()
+        setFsOnMethod.addInstructions(
+            0,
+            """
+                const/4 v0, 0x1
+                sput-boolean v0, $snackbarType->isBareFullscreen:Z
+                return-void
+            """.trimIndent(),
+        )
+        snackbarClass.methods.add(setFsOnMethod)
+
+        val setFsOffMethod = ImmutableMethod(
+            snackbarType,
+            "setBareFullscreenOff",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(1, emptyList(), null, null),
+        ).toMutable()
+        setFsOffMethod.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                sput-boolean v0, $snackbarType->isBareFullscreen:Z
+                return-void
+            """.trimIndent(),
+        )
+        snackbarClass.methods.add(setFsOffMethod)
+
+        controllerClass.methods.firstOrNull { method ->
+            method.returnType == "V" &&
+                method.parameterTypes.size == 2 &&
+                method.parameterTypes[0].toString() == "Lorg/chromium/chrome/browser/tab/Tab;" &&
+                method.parameterTypes[1].toString() == "Lorg/chromium/chrome/browser/fullscreen/FullscreenOptions;"
+        }?.addInstructions(
+            0,
+            "invoke-static {}, $snackbarType->setBareFullscreenOn()V",
+        )
+
+        controllerClass.methods.firstOrNull { method ->
+            method.returnType == "V" &&
+                method.parameterTypes.size == 1 &&
+                method.parameterTypes[0].toString() == "Lorg/chromium/chrome/browser/tab/Tab;"
+        }?.addInstructions(
+            0,
+            "invoke-static {}, $snackbarType->setBareFullscreenOff()V",
+        )
+
         val shouldBlockMethod = ImmutableMethod(
             snackbarType,
             "shouldBlockSnackbar",
@@ -95,6 +162,8 @@ val hideFullscreenNotificationPatch = bytecodePatch(
         shouldBlockMethod.addInstructions(
             0,
             """
+                sget-boolean v0, $snackbarType->isBareFullscreen:Z
+                if-nez v0, :ret_true
                 if-eqz p0, :ret_false
                 sget-object v0, $controllerType->${weakMapField.name}:Ljava/util/WeakHashMap;
                 invoke-virtual { v0, p0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
@@ -103,6 +172,7 @@ val hideFullscreenNotificationPatch = bytecodePatch(
                 check-cast v0, $controllerType
                 iget-object v0, v0, $controllerType->${playerViewField.name}:$playerViewType
                 if-eqz v0, :check_insets
+                :ret_true
                 const/4 v0, 0x1
                 return v0
                 :check_insets
