@@ -1,3 +1,9 @@
+## [1.0.5](https://github.com/smacur/Barepatch/compare/v1.0.4...v1.0.5) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Refactor method retrieval to use firstOrNull ([00d6c74](https://github.com/smacur/Barepatch/commit/00d6c749502733b8ed2c180fb7e3479048186a55))
+
 ## [1.0.4](https://github.com/smacur/Barepatch/compare/v1.0.3...v1.0.4) (2026-12-21)
 
 ### 🐛 Bug Fixes
