@@ -13,7 +13,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -56,6 +55,7 @@ val videoGesturesPatch = bytecodePatch(
         val fullVideoDoubleBits = java.lang.Double.doubleToRawLongBits(36000.0)
 
         // 1. Zwiększ zakres i czułość przewijania w onScroll (90s -> 36000s, 2x)
+        val gestureClass = PlayerOnScrollFingerprint.classDef
         val onScrollMethod = PlayerOnScrollFingerprint.method
         val scrollInsns = onScrollMethod.instructions.toList()
         val ninetyIndex = scrollInsns.indexOfFirst {
@@ -109,21 +109,41 @@ val videoGesturesPatch = bytecodePatch(
             }
         }
 
-        // 3. Dynamicznie wykryj pola i metody do pokazywania paska postępu podczas przewijania
+        // 3. Wykryj metodę pokazywania kontrolek (Z)V z onSingleTapConfirmed / onSingleTapUp (nigdy nie złapie kłódki)
         val handlerField = playerClass.fields.firstOrNull { it.type == "Landroid/os/Handler;" }
         val seekBarField = playerClass.fields.firstOrNull { it.type == "Landroid/widget/SeekBar;" }
 
-        // Metoda pokazywania/ukrywania kontrolek (Z)V — wywołuje removeCallbacks i postDelayed na Handlerze
-        val showControlsMethod = playerClass.methods.firstOrNull { method ->
-            method.returnType == "V" &&
-                method.parameterTypes.size == 1 &&
-                method.parameterTypes[0].toString() == "Z" &&
-                method.implementation?.instructions?.any { insn ->
-                    insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
-                            it.definingClass == "Landroid/os/Handler;" && it.name == "removeCallbacks"
-                        } == true
-                } == true
+        var showControlsMethodName: String? = null
+        val tapMethods = gestureClass.methods.filter {
+            it.name == "onSingleTapConfirmed" || it.name == "onSingleTapUp"
+        }
+        for (tapMethod in tapMethods) {
+            val insns = tapMethod.implementation?.instructions ?: continue
+            for (insn in insns) {
+                if (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (ref.definingClass == playerType &&
+                        ref.returnType == "V" &&
+                        ref.parameterTypes.size == 1 &&
+                        ref.parameterTypes[0].toString() == "Z"
+                    ) {
+                        showControlsMethodName = ref.name
+                        break
+                    }
+                }
+            }
+            if (showControlsMethodName != null) break
+        }
+
+        val showControlsMethod = if (showControlsMethodName != null) {
+            playerClass.methods.firstOrNull {
+                it.name == showControlsMethodName &&
+                    it.returnType == "V" &&
+                    it.parameterTypes.size == 1 &&
+                    it.parameterTypes[0].toString() == "Z"
+            }
+        } else {
+            null
         }
 
         var controlsVisibleField: FieldReference? = null
