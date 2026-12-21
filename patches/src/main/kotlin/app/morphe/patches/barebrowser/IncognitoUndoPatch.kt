@@ -9,6 +9,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -164,7 +165,7 @@ val incognitoUndoPatch = bytecodePatch(
         val undoObserverType = undoObserverClass.type
         val candidateObserverTypes = buildSet {
             addAll(undoObserverClass.interfaces)
-            undoObserverClass.superclass?.let { add(it) }
+            undoObserverClass.superclass?.let { if (it != "Ljava/lang/Object;") add(it) }
         }
         if (candidateObserverTypes.isEmpty()) {
             error("IncognitoUndo: brak interfejsu TabModelObserver na $undoObserverType")
@@ -204,27 +205,27 @@ val incognitoUndoPatch = bytecodePatch(
         val controllerObserverField = undoControllerClass.fields.firstOrNull { it.type == undoObserverType }
             ?: error("IncognitoUndo: nie znaleziono pola $undoObserverType w $undoControllerType")
 
-        fun findAddObserverRef(insns: Iterable<com.android.tools.smali.dexlib2.iface.instruction.Instruction>): MethodReference? =
-            insns.filter { it.opcode == Opcode.INVOKE_INTERFACE || it.opcode == Opcode.INVOKE_INTERFACE_RANGE }
+        fun findAddObserverRef(insns: Iterable<Instruction>): MethodReference? =
+            insns.filter {
+                it.opcode == Opcode.INVOKE_INTERFACE ||
+                    it.opcode == Opcode.INVOKE_INTERFACE_RANGE ||
+                    it.opcode == Opcode.INVOKE_VIRTUAL ||
+                    it.opcode == Opcode.INVOKE_VIRTUAL_RANGE
+            }
                 .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
                 .firstOrNull { ref ->
-                    ref.definingClass == "Lorg/chromium/chrome/browser/tabmodel/TabModel;" &&
+                    (ref.definingClass == "Lorg/chromium/chrome/browser/tabmodel/TabModel;" ||
+                        ref.definingClass == tabModelImplType) &&
                         ref.returnType == "V" &&
                         ref.parameterTypes.size == 1 &&
                         ref.parameterTypes[0].toString() in candidateObserverTypes
                 }
 
-        // Wykryj TabModel.addObserver(TabModelObserver)
-        val addObserverRef = findAddObserverRef(selectorInitMethod.instructions)
-            ?: undoControllerClass.methods.firstNotNullOfOrNull { method ->
-                val insns = method.implementation?.instructions?.toList() ?: return@firstNotNullOfOrNull null
-                val getsTabModel = insns.any { insn ->
-                    (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_INTERFACE) &&
-                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.returnType ==
-                        "Lorg/chromium/chrome/browser/tabmodel/TabModel;"
-                }
-                if (!getsTabModel) return@firstNotNullOfOrNull null
-                findAddObserverRef(insns)
+        // Wykryj TabModel.addObserver(TabModelObserver) z ensureTabModelImpl (Incognito) lub z selektora/kontrolera
+        val addObserverRef = findAddObserverRef(initInstructions)
+            ?: findAddObserverRef(selectorInitMethod.instructions)
+            ?: selectorBaseClass.methods.firstNotNullOfOrNull { method ->
+                method.implementation?.instructions?.let { findAddObserverRef(it) }
             }
             ?: undoControllerClass.methods
                 .filterNot { it.name.contains("destroy", ignoreCase = true) }
