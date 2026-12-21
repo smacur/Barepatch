@@ -18,8 +18,11 @@ internal object PipControllerResolveFingerprint : Fingerprint(
 )
 
 internal object AutoPipControllerResolveFingerprint : Fingerprint(
-    parameters = listOf("Ljava/lang/String;", "Z"),
-    strings = listOf("video", "playing", "cov"),
+    returnType = "V",
+    parameters = listOf("D", "D", "D", "I"),
+    strings = listOf(
+        "const v=bp.v;if(!v)return null;const st=v.style;st.setProperty('transition','scale %dms ease-out, translate %dms ease-out','important');if(%f<=1.001&&Math.abs(%f)<0.5&&Math.abs(%f)<0.5){st.setProperty('scale','1','important');bp.move(st,0,0,1);}else{st.setProperty('scale','%f','important');bp.move(st,%f,%f,%f);}return true;",
+    ),
 )
 
 internal object AutoPipPlayerViewResolveFingerprint : Fingerprint(
