@@ -1,3 +1,10 @@
+## [1.0.8](https://github.com/smacur/Barepatch/compare/v1.0.7...v1.0.8) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Enhance AutoPipPatch with activity field resolution ([7368cc6](https://github.com/smacur/Barepatch/commit/7368cc6fb6237c6f22fd5211fa85e90c3bc70f62))
+* Refactor AutoPipPatch for Picture-in-Picture handling ([5ae53a1](https://github.com/smacur/Barepatch/commit/5ae53a141edf4e40726d89f40e3e3273ef49744a))
+
 ## [1.0.7](https://github.com/smacur/Barepatch/compare/v1.0.6...v1.0.7) (2026-12-21)
 
 ### 🐛 Bug Fixes
