@@ -1,3 +1,9 @@
+## [1.0.30](https://github.com/smacur/Barepatch/compare/v1.0.29...v1.0.30) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Reorganize context menu item order for links ([f5f342b](https://github.com/smacur/Barepatch/commit/f5f342b677356223d56b4f995a28f3d6791cd529))
+
 ## [1.0.29](https://github.com/smacur/Barepatch/compare/v1.0.28...v1.0.29) (2026-12-21)
 
 ### 🐛 Bug Fixes
