@@ -1,3 +1,9 @@
+## [1.0.9](https://github.com/smacur/Barepatch/compare/v1.0.8...v1.0.9) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Implement auto fullscreen landscape patch with fingerprints ([5fce4ab](https://github.com/smacur/Barepatch/commit/5fce4abdde087f7e2d234c89e6f5dc68147291ce))
+
 ## [1.0.8](https://github.com/smacur/Barepatch/compare/v1.0.7...v1.0.8) (2026-12-21)
 
 ### 🐛 Bug Fixes
