@@ -1,3 +1,9 @@
+## [1.0.27](https://github.com/smacur/Barepatch/compare/v1.0.26...v1.0.27) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Refactor LongPressSpeedPatch for enhanced touch handling ([daa352b](https://github.com/smacur/Barepatch/commit/daa352b275cac50467e4e2f4bb6f746de57ca402))
+
 ## [1.0.26](https://github.com/smacur/Barepatch/compare/v1.0.25...v1.0.26) (2026-12-21)
 
 ### 🐛 Bug Fixes
