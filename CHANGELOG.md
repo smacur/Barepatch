@@ -1,3 +1,10 @@
+## [1.0.15](https://github.com/smacur/Barepatch/compare/v1.0.14...v1.0.15) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Refactor homepage manager resolution in CustomNewTabPatch ([12552d6](https://github.com/smacur/Barepatch/commit/12552d693881a900a12c4fb1cc7fd56c9a0f534c))
+* Refactor homepage manager retrieval in CustomNewTabPatch ([ee3976a](https://github.com/smacur/Barepatch/commit/ee3976aaa916e3d8d6aede2587868eb6d1c39b01))
+
 ## [1.0.14](https://github.com/smacur/Barepatch/compare/v1.0.13...v1.0.14) (2026-12-21)
 
 ### 🐛 Bug Fixes
