@@ -6,6 +6,10 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -77,6 +81,44 @@ val hideFullscreenNotificationPatch = bytecodePatch(
         val playerViewField = controllerClass.fields.firstOrNull { it.type == playerViewType }
             ?: error("HideFsNotif: nie znaleziono playerViewField ($playerViewType) w $controllerType")
 
+        // Wykryj pole SnackbarView i jego metodę dismiss()V po wzorcu: view.dismiss(); this.mView = null;
+        val instanceFieldTypes = snackbarClass.fields
+            .filter { (it.accessFlags and AccessFlags.STATIC.value) == 0 }
+            .associateBy { it.type }
+
+        var snackbarViewFieldName: String? = null
+        var snackbarViewType: String? = null
+        var snackbarViewDismissName: String? = null
+
+        for (method in snackbarClass.methods) {
+            val insns = method.implementation?.instructions?.toList() ?: continue
+            for (i in insns.indices) {
+                val insn = insns[i]
+                if (insn.opcode != Opcode.INVOKE_VIRTUAL) continue
+                val mRef = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (mRef.parameterTypes.isNotEmpty() || mRef.returnType != "V") continue
+                val field = instanceFieldTypes[mRef.definingClass] ?: continue
+                if (mRef.definingClass.startsWith("Landroid/") || mRef.definingClass.startsWith("Ljava/")) continue
+
+                val nulledAfter = (i + 1..minOf(i + 4, insns.lastIndex)).any { j ->
+                    val next = insns[j]
+                    next.opcode == Opcode.IPUT_OBJECT &&
+                        ((next as? ReferenceInstruction)?.reference as? FieldReference)?.let { fRef ->
+                            fRef.definingClass == snackbarType &&
+                                fRef.name == field.name &&
+                                fRef.type == field.type
+                        } == true
+                }
+                if (nulledAfter) {
+                    snackbarViewFieldName = field.name
+                    snackbarViewType = field.type
+                    snackbarViewDismissName = mRef.name
+                    break
+                }
+            }
+            if (snackbarViewFieldName != null) break
+        }
+
         snackbarClass.fields.add(
             ImmutableField(
                 snackbarType,
@@ -88,6 +130,32 @@ val hideFullscreenNotificationPatch = bytecodePatch(
                 null,
             ).toMutable(),
         )
+        snackbarClass.fields.add(
+            ImmutableField(
+                snackbarType,
+                "activeSnackbarManager",
+                snackbarType,
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                null,
+            ).toMutable(),
+        )
+
+        val dismissCurrentSmali = if (snackbarViewFieldName != null && snackbarViewType != null && snackbarViewDismissName != null) {
+            """
+                sget-object v0, $snackbarType->activeSnackbarManager:$snackbarType
+                if-eqz v0, :end_fs_on
+                iget-object v1, v0, $snackbarType->$snackbarViewFieldName:$snackbarViewType
+                if-eqz v1, :end_fs_on
+                invoke-virtual { v1 }, $snackbarViewType->$snackbarViewDismissName()V
+                const/4 v1, 0x0
+                iput-object v1, v0, $snackbarType->$snackbarViewFieldName:$snackbarViewType
+                :end_fs_on
+            """.trimIndent()
+        } else {
+            ""
+        }
 
         val setFsOnMethod = ImmutableMethod(
             snackbarType,
@@ -97,13 +165,14 @@ val hideFullscreenNotificationPatch = bytecodePatch(
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(1, emptyList(), null, null),
+            ImmutableMethodImplementation(2, emptyList(), null, null),
         ).toMutable()
         setFsOnMethod.addInstructions(
             0,
             """
                 const/4 v0, 0x1
                 sput-boolean v0, $snackbarType->isBareFullscreen:Z
+                $dismissCurrentSmali
                 return-void
             """.trimIndent(),
         )
@@ -217,6 +286,7 @@ val hideFullscreenNotificationPatch = bytecodePatch(
         SnackbarManagerShowFingerprint.method.addInstructions(
             0,
             """
+                sput-object p0, $snackbarType->activeSnackbarManager:$snackbarType
                 iget-object v0, p0, ${activityField.definingClass}->${activityField.name}:${activityField.type}
                 invoke-static { v0 }, $snackbarType->shouldBlockSnackbar(Landroid/app/Activity;)Z
                 move-result v0
