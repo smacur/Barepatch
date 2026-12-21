@@ -286,7 +286,7 @@ val longPressSpeedPatch = bytecodePatch(
                 $cancelHideOnStartSmali
                 iget-object v0, v0, $playerViewType->${controllerField.name}:$controllerType
                 const-string v1, "$start2xJs"
-                invoke-static { v0, v1 }, $gestureType->evalPlayerJs($controllerType,Ljava/lang/String;)V
+                invoke-static { v0, v1 }, $gestureType->evalPlayerJs(${controllerType}Ljava/lang/String;)V
                 :end_long_press
                 return-void
             """.trimIndent(),
@@ -413,7 +413,7 @@ val longPressSpeedPatch = bytecodePatch(
                 invoke-virtual { v4, v5 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
                 invoke-virtual { v4 }, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
                 move-result-object v1
-                invoke-static { v0, v1 }, $gestureType->evalPlayerJs($controllerType,Ljava/lang/String;)V
+                invoke-static { v0, v1 }, $gestureType->evalPlayerJs(${controllerType}Ljava/lang/String;)V
                 return-void
                 :do_release
                 const/4 v0, 0x0
@@ -421,7 +421,7 @@ val longPressSpeedPatch = bytecodePatch(
                 $postHideOnReleaseSmali
                 iget-object v0, p0, $playerViewType->${controllerField.name}:$controllerType
                 const-string v1, "$stop2xJs"
-                invoke-static { v0, v1 }, $gestureType->evalPlayerJs($controllerType,Ljava/lang/String;)V
+                invoke-static { v0, v1 }, $gestureType->evalPlayerJs(${controllerType}Ljava/lang/String;)V
                 :end_touch
                 return-void
             """.trimIndent(),
