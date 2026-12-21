@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T09:52:05",
-  "description": "## [1.0.15](https://github.com/smacur/Barepatch/compare/v1.0.14...v1.0.15) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Refactor homepage manager resolution in CustomNewTabPatch ([12552d6](https://github.com/smacur/Barepatch/commit/12552d693881a900a12c4fb1cc7fd56c9a0f534c))\n* Refactor homepage manager retrieval in CustomNewTabPatch ([ee3976a](https://github.com/smacur/Barepatch/commit/ee3976aaa916e3d8d6aede2587868eb6d1c39b01))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.15/patches-1.0.15.mpp",
+  "created_at": "2026-12-21T12:12:35",
+  "description": "## [1.0.16](https://github.com/smacur/Barepatch/compare/v1.0.15...v1.0.16) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Enhance error handling in CustomNewTabPatch ([82f8865](https://github.com/smacur/Barepatch/commit/82f8865ee2ccfe40ec134fdd3239e4897137c958))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.16/patches-1.0.16.mpp",
   "signature_download_url": "",
-  "version": "1.0.15"
+  "version": "1.0.16"
 }

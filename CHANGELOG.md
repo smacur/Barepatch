@@ -1,3 +1,9 @@
+## [1.0.16](https://github.com/smacur/Barepatch/compare/v1.0.15...v1.0.16) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Enhance error handling in CustomNewTabPatch ([82f8865](https://github.com/smacur/Barepatch/commit/82f8865ee2ccfe40ec134fdd3239e4897137c958))
+
 ## [1.0.15](https://github.com/smacur/Barepatch/compare/v1.0.14...v1.0.15) (2026-12-21)
 
 ### 🐛 Bug Fixes
