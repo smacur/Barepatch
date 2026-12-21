@@ -63,7 +63,8 @@ val customNewTabPatch = bytecodePatch(
             HomepageManagerCustomUriFingerprint,
             HomepageManagerUseDefaultFingerprint,
             HomepageManagerDirectFingerprint,
-        ).firstNotNullOfOrNull { fp -> runCatching { fp.classDef }.getOrNull() } ?: return@execute
+        ).firstNotNullOfOrNull { fp -> runCatching { fp.classDef }.getOrNull() }
+            ?: error("CustomNewTab: brak klasy HomepageManager w tym buildzie (potrzebny podgląd z APK).")
 
         val homepageType = homepageClass.type
 
@@ -71,19 +72,19 @@ val customNewTabPatch = bytecodePatch(
             (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
                 method.parameterTypes.isEmpty() &&
                 method.returnType == homepageType
-        } ?: return@execute
+        } ?: error("CustomNewTab: brak statycznego singletona w $homepageType.")
 
         val isEnabledMethod = homepageClass.methods.firstOrNull { method ->
             (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
                 method.parameterTypes.isEmpty() &&
                 method.returnType == "Z"
-        } ?: return@execute
+        } ?: error("CustomNewTab: brak metody ()Z w $homepageType.")
 
         val getHomepageGurlMethod = homepageClass.methods.firstOrNull { method ->
             (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
                 method.parameterTypes.isEmpty() &&
                 method.returnType == "Lorg/chromium/url/GURL;"
-        } ?: return@execute
+        } ?: error("CustomNewTab: brak metody ()Lorg/chromium/url/GURL; w $homepageType.")
 
         val tabCreatorClass = CreateNewTabFingerprint.classDef
         val tabCreatorType = tabCreatorClass.type
