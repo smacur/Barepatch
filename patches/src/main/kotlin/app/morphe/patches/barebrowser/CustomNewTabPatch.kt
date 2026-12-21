@@ -52,18 +52,35 @@ internal object GurlResolveFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-private fun resolveHomepageClass(): ClassDef {
-    val candidates = listOf(
-        HomepageManagerBothKeysFingerprint,
-        HomepageManagerCustomUriFingerprint,
-        HomepageManagerUseDefaultFingerprint,
-        HomepageManagerDirectFingerprint,
-    )
-    for (fp in candidates) {
-        val matched = runCatching { fp.classDef }.getOrNull()
-        if (matched != null) return matched
+private fun findHomepageManagerByContract(classes: Iterable<ClassDef>): ClassDef? {
+    return classes.firstOrNull { classDef ->
+        val type = classDef.type
+        if (type.startsWith("Ljava/") ||
+            type.startsWith("Landroid/") ||
+            type.startsWith("Landroidx/") ||
+            type.startsWith("Lorg/chromium/")
+        ) {
+            return@firstOrNull false
+        }
+
+        val hasSingleton = classDef.methods.any { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType == type
+        }
+        val hasEnabledCheck = classDef.methods.any { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType == "Z"
+        }
+        val hasGurlGetter = classDef.methods.any { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType == "Lorg/chromium/url/GURL;"
+        }
+
+        hasSingleton && hasEnabledCheck && hasGurlGetter
     }
-    error("CustomNewTab: nie znaleziono klasy HomepageManager dla żadnego fingerprinta.")
 }
 
 @Suppress("unused")
@@ -73,29 +90,37 @@ val customNewTabPatch = bytecodePatch(
     default = false,
 ) {
     execute {
-        val tabCreatorClass = CreateNewTabFingerprint.classDef
-        val tabCreatorType = tabCreatorClass.type
+        val homepageClass = listOf(
+            HomepageManagerBothKeysFingerprint,
+            HomepageManagerCustomUriFingerprint,
+            HomepageManagerUseDefaultFingerprint,
+            HomepageManagerDirectFingerprint,
+        ).firstNotNullOfOrNull { fp -> runCatching { fp.classDef }.getOrNull() }
+            ?: findHomepageManagerByContract(classes.map { it.classDef })
+            ?: return@execute
 
-        val homepageClass = resolveHomepageClass()
         val homepageType = homepageClass.type
 
         val getInstanceMethod = homepageClass.methods.firstOrNull { method ->
             (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
                 method.parameterTypes.isEmpty() &&
                 method.returnType == homepageType
-        } ?: error("CustomNewTab: nie znaleziono getInstance() w $homepageType")
+        } ?: return@execute
 
         val isEnabledMethod = homepageClass.methods.firstOrNull { method ->
             (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
                 method.parameterTypes.isEmpty() &&
                 method.returnType == "Z"
-        } ?: error("CustomNewTab: nie znaleziono metody ()Z w $homepageType")
+        } ?: return@execute
 
         val getHomepageGurlMethod = homepageClass.methods.firstOrNull { method ->
             (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
                 method.parameterTypes.isEmpty() &&
                 method.returnType == "Lorg/chromium/url/GURL;"
-        } ?: error("CustomNewTab: nie znaleziono metody ()Lorg/chromium/url/GURL; w $homepageType")
+        } ?: return@execute
+
+        val tabCreatorClass = CreateNewTabFingerprint.classDef
+        val tabCreatorType = tabCreatorClass.type
 
         val loadUrlParamsClass = runCatching { LoadUrlParamsResolveFingerprint.classDef }.getOrNull()
         val urlFieldName = loadUrlParamsClass?.fields
