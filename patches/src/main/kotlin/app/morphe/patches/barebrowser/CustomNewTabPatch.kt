@@ -2,9 +2,14 @@ package app.morphe.patches.barebrowser
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -24,31 +29,14 @@ internal object CreateNewTabFingerprint : Fingerprint(
     parameters = createNewTabParams,
 )
 
-internal object HomepageManagerBothKeysFingerprint : Fingerprint(
-    strings = listOf("Chrome.Homepage.UseDefaultUri", "Chrome.Homepage.CustomUri"),
-)
-
-internal object HomepageManagerCustomUriFingerprint : Fingerprint(
-    strings = listOf("Chrome.Homepage.CustomUri"),
-)
-
-internal object HomepageManagerUseDefaultFingerprint : Fingerprint(
-    strings = listOf("Chrome.Homepage.UseDefaultUri"),
-)
-
-internal object HomepageManagerDirectFingerprint : Fingerprint(
-    definingClass = "Lorg/chromium/chrome/browser/homepage/HomepageManager;",
+internal object HomepageSettingsOnCreateFingerprint : Fingerprint(
+    definingClass = "Lorg/chromium/chrome/browser/homepage/settings/HomepageSettings;",
+    strings = listOf("homepage_switch", "Settings.Homepage.Opened"),
 )
 
 internal object LoadUrlParamsResolveFingerprint : Fingerprint(
     definingClass = "Lorg/chromium/content_public/browser/LoadUrlParams;",
     strings = listOf("url"),
-)
-
-internal object GurlResolveFingerprint : Fingerprint(
-    definingClass = "Lorg/chromium/url/GURL;",
-    returnType = "Ljava/lang/String;",
-    parameters = emptyList(),
 )
 
 @Suppress("unused")
@@ -58,45 +46,77 @@ val customNewTabPatch = bytecodePatch(
     default = false,
 ) {
     execute {
-        val homepageClass = listOf(
-            HomepageManagerBothKeysFingerprint,
-            HomepageManagerCustomUriFingerprint,
-            HomepageManagerUseDefaultFingerprint,
-            HomepageManagerDirectFingerprint,
-        ).firstNotNullOfOrNull { fp -> runCatching { fp.classDef }.getOrNull() }
-            ?: error("CustomNewTab: brak klasy HomepageManager w tym buildzie (potrzebny podgląd z APK).")
+        val settingsClass = HomepageSettingsOnCreateFingerprint.classDef
+        val onCreateMethod = HomepageSettingsOnCreateFingerprint.method
+        val settingsFieldTypes = settingsClass.fields.map { it.type }.toSet()
 
-        val homepageType = homepageClass.type
+        // 1. Wykryj singleton HomepageManager (np. ag7.d()) z HomepageSettings.onCreatePreferences
+        var getInstanceRef: MethodReference? = null
+        for (insn in onCreateMethod.instructions) {
+            if (insn.opcode == Opcode.INVOKE_STATIC) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.parameterTypes.isEmpty() &&
+                    ref.returnType == ref.definingClass &&
+                    ref.returnType in settingsFieldTypes
+                ) {
+                    getInstanceRef = ref
+                    break
+                }
+            }
+        }
+        val resolvedGetInstance = getInstanceRef
+            ?: error("CustomNewTab: nie znaleziono getInstance() w HomepageSettings")
+        val homepageType = resolvedGetInstance.definingClass
 
-        val getInstanceMethod = homepageClass.methods.firstOrNull { method ->
-            (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
-                method.parameterTypes.isEmpty() &&
-                method.returnType == homepageType
-        } ?: error("CustomNewTab: brak statycznego singletona w $homepageType.")
+        // 2. Wykryj metodę sprawdzającą włączenie strony głównej (np. F0.j()) w onCreatePreferences
+        var isEnabledRef: MethodReference? = null
+        for (insn in onCreateMethod.instructions) {
+            if (insn.opcode == Opcode.INVOKE_VIRTUAL) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.definingClass == homepageType &&
+                    ref.parameterTypes.isEmpty() &&
+                    ref.returnType == "Z"
+                ) {
+                    isEnabledRef = ref
+                    break
+                }
+            }
+        }
+        val resolvedIsEnabled = isEnabledRef
+            ?: error("CustomNewTab: nie znaleziono isEnabled() w $homepageType")
 
-        val isEnabledMethod = homepageClass.methods.firstOrNull { method ->
-            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
-                method.parameterTypes.isEmpty() &&
-                method.returnType == "Z"
-        } ?: error("CustomNewTab: brak metody ()Z w $homepageType.")
+        // 3. Wykryj metodę zwracającą GURL (np. F0.f()) i pole String w GURL z metody ()Lorg/chromium/url/GURL; w HomepageSettings
+        val gurlHelperMethod = settingsClass.methods.firstOrNull { method ->
+            method.parameterTypes.isEmpty() && method.returnType == "Lorg/chromium/url/GURL;"
+        } ?: error("CustomNewTab: nie znaleziono metody ()GURL w HomepageSettings")
 
-        val getHomepageGurlMethod = homepageClass.methods.firstOrNull { method ->
-            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
-                method.parameterTypes.isEmpty() &&
-                method.returnType == "Lorg/chromium/url/GURL;"
-        } ?: error("CustomNewTab: brak metody ()Lorg/chromium/url/GURL; w $homepageType.")
+        var getHomepageGurlRef: MethodReference? = null
+        var gurlSpecFieldName = "a"
+        val gurlInsns = gurlHelperMethod.implementation?.instructions ?: emptyList()
+        for (insn in gurlInsns) {
+            if (insn.opcode == Opcode.INVOKE_VIRTUAL && getHomepageGurlRef == null) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.definingClass == homepageType &&
+                    ref.parameterTypes.isEmpty() &&
+                    ref.returnType == "Lorg/chromium/url/GURL;"
+                ) {
+                    getHomepageGurlRef = ref
+                }
+            } else if (insn.opcode == Opcode.IGET_OBJECT) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                if (ref.definingClass == "Lorg/chromium/url/GURL;" && ref.type == "Ljava/lang/String;") {
+                    gurlSpecFieldName = ref.name
+                }
+            }
+        }
+        val resolvedGetGurl = getHomepageGurlRef
+            ?: error("CustomNewTab: nie znaleziono getHomepageGurl() w $homepageType")
 
         val tabCreatorClass = CreateNewTabFingerprint.classDef
         val tabCreatorType = tabCreatorClass.type
 
         val loadUrlParamsClass = runCatching { LoadUrlParamsResolveFingerprint.classDef }.getOrNull()
         val urlFieldName = loadUrlParamsClass?.fields
-            ?.firstOrNull { it.type == "Ljava/lang/String;" && (it.accessFlags and AccessFlags.STATIC.value) == 0 }
-            ?.name
-            ?: "a"
-
-        val gurlClass = runCatching { GurlResolveFingerprint.classDef }.getOrNull()
-        val gurlSpecFieldName = gurlClass?.fields
             ?.firstOrNull { it.type == "Ljava/lang/String;" && (it.accessFlags and AccessFlags.STATIC.value) == 0 }
             ?.name
             ?: "a"
@@ -133,13 +153,13 @@ val customNewTabPatch = bytecodePatch(
                 move-result v1
                 if-eqz v1, :end
                 :do_override
-                invoke-static {}, $homepageType->${getInstanceMethod.name}()$homepageType
+                invoke-static {}, $homepageType->${resolvedGetInstance.name}()$homepageType
                 move-result-object v0
                 if-eqz v0, :end
-                invoke-virtual { v0 }, $homepageType->${isEnabledMethod.name}()Z
+                invoke-virtual { v0 }, $homepageType->${resolvedIsEnabled.name}()Z
                 move-result v1
                 if-eqz v1, :end
-                invoke-virtual { v0 }, $homepageType->${getHomepageGurlMethod.name}()Lorg/chromium/url/GURL;
+                invoke-virtual { v0 }, $homepageType->${resolvedGetGurl.name}()Lorg/chromium/url/GURL;
                 move-result-object v0
                 if-eqz v0, :end
                 iget-object v0, v0, Lorg/chromium/url/GURL;->$gurlSpecFieldName:Ljava/lang/String;
