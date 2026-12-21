@@ -4,9 +4,15 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.Field
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -30,6 +36,63 @@ internal object AutoPipPlayerViewResolveFingerprint : Fingerprint(
     parameters = listOf("Lorg/chromium/chrome/browser/ChromeTabbedActivity;"),
     strings = listOf("tnum"),
 )
+
+private fun findActivityField(
+    ownerType: String,
+    fields: Iterable<Field>,
+    methods: Iterable<Method>,
+    preferredTypes: List<String>,
+): Field? {
+    val instanceFields = fields.filter { (it.accessFlags and AccessFlags.STATIC.value) == 0 }
+    for (type in preferredTypes.distinct()) {
+        instanceFields.firstOrNull { it.type == type }?.let { return it }
+    }
+
+    val fieldByKey = instanceFields.associateBy { it.name to it.type }
+    val activityCallNames = setOf(
+        "getWindow",
+        "setRequestedOrientation",
+        "isChangingConfigurations",
+        "isFinishing",
+    )
+
+    for (method in methods) {
+        val insns = method.implementation?.instructions?.toList() ?: continue
+        val regToField = mutableMapOf<Int, FieldReference>()
+        for (insn in insns) {
+            when (insn.opcode) {
+                Opcode.IGET_OBJECT -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                    val dest = (insn as? OneRegisterInstruction)?.registerA ?: continue
+                    if (ref.definingClass == ownerType && (ref.name to ref.type) in fieldByKey) {
+                        regToField[dest] = ref
+                    } else {
+                        regToField.remove(dest)
+                    }
+                }
+                Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (ref.definingClass == "Landroid/app/Activity;" && ref.name in activityCallNames) {
+                        val reg = when (insn) {
+                            is FiveRegisterInstruction -> insn.registerC
+                            is RegisterRangeInstruction -> insn.startRegister
+                            else -> continue
+                        }
+                        regToField[reg]?.let { fieldRef ->
+                            fieldByKey[fieldRef.name to fieldRef.type]?.let { return it }
+                        }
+                    }
+                }
+                else -> {
+                    if (insn.opcode.setsRegister() && insn is OneRegisterInstruction) {
+                        regToField.remove(insn.registerA)
+                    }
+                }
+            }
+        }
+    }
+    return null
+}
 
 @Suppress("unused")
 val autoPipPatch = bytecodePatch(
@@ -56,21 +119,47 @@ val autoPipPatch = bytecodePatch(
             }
         } ?: error("AutoPip: nie znaleziono pipActivityField w ${pipClass.type}->${pipUpdateMethod.name}")
 
+        val preferredActivityTypes = listOf(
+            "Lorg/chromium/chrome/browser/ChromeTabbedActivity;",
+            pipActivityField.type,
+            "Landroid/app/Activity;",
+            "Landroidx/fragment/app/FragmentActivity;",
+            "Landroidx/appcompat/app/AppCompatActivity;",
+        )
+
         val controllerClass = AutoPipControllerResolveFingerprint.classDef
         val controllerType = controllerClass.type
-        val weakMapField = controllerClass.fields.firstOrNull { it.type == "Ljava/util/WeakHashMap;" }
-            ?: error("AutoPip: nie znaleziono weakMapField w $controllerType")
-        val controllerActivityField = controllerClass.fields.firstOrNull {
-            it.type == "Lorg/chromium/chrome/browser/ChromeTabbedActivity;"
-        } ?: error("AutoPip: nie znaleziono controllerActivityField w $controllerType")
+        val weakMapField = controllerClass.fields.firstOrNull {
+            it.type == "Ljava/util/WeakHashMap;" &&
+                (it.accessFlags and AccessFlags.STATIC.value) != 0
+        } ?: error("AutoPip: nie znaleziono statycznego weakMapField w $controllerType")
+
+        val controllerActivityField = findActivityField(
+            controllerType,
+            controllerClass.fields,
+            controllerClass.methods,
+            preferredActivityTypes,
+        ) ?: error(
+            "AutoPip: nie znaleziono controllerActivityField w $controllerType " +
+                "(pipActivity=${pipActivityField.type}, pola=" +
+                controllerClass.fields.joinToString(",") { "${it.name}:${it.type}" } + ")",
+        )
 
         val playerViewClass = AutoPipPlayerViewResolveFingerprint.classDef
         val playerViewType = playerViewClass.type
         val playerViewField = controllerClass.fields.firstOrNull { it.type == playerViewType }
             ?: error("AutoPip: nie znaleziono playerViewField ($playerViewType) w $controllerType")
-        val playerViewActivityField = playerViewClass.fields.firstOrNull {
-            it.type == "Lorg/chromium/chrome/browser/ChromeTabbedActivity;"
-        } ?: error("AutoPip: nie znaleziono playerViewActivityField w $playerViewType")
+
+        val playerViewActivityField = findActivityField(
+            playerViewType,
+            playerViewClass.fields,
+            playerViewClass.methods,
+            preferredActivityTypes,
+        ) ?: error(
+            "AutoPip: nie znaleziono playerViewActivityField w $playerViewType " +
+                "(pipActivity=${pipActivityField.type}, pola=" +
+                playerViewClass.fields.joinToString(",") { "${it.name}:${it.type}" } + ")",
+        )
 
         val playerReadyMethod = playerViewClass.methods.firstOrNull { method ->
             method.returnType == "V" &&
@@ -128,7 +217,7 @@ val autoPipPatch = bytecodePatch(
         playerReadyMethod.addInstructions(
             0,
             """
-                iget-object v0, p0, $playerViewType->${playerViewActivityField.name}:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
+                iget-object v0, p0, $playerViewType->${playerViewActivityField.name}:${playerViewActivityField.type}
                 if-eqz v0, :skip_pip_on
                 new-instance v1, Landroid/app/PictureInPictureParams${'$'}Builder;
                 invoke-direct { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
@@ -148,7 +237,7 @@ val autoPipPatch = bytecodePatch(
             """
                 iget-object v0, p0, $controllerType->${playerViewField.name}:$playerViewType
                 if-eqz v0, :skip_pip_off
-                iget-object v0, p0, $controllerType->${controllerActivityField.name}:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
+                iget-object v0, p0, $controllerType->${controllerActivityField.name}:${controllerActivityField.type}
                 if-eqz v0, :skip_pip_off
                 new-instance v1, Landroid/app/PictureInPictureParams${'$'}Builder;
                 invoke-direct { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
