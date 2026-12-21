@@ -1,3 +1,9 @@
+## [1.0.11](https://github.com/smacur/Barepatch/compare/v1.0.10...v1.0.11) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Enhance video gesture controls detection ([ffafecb](https://github.com/smacur/Barepatch/commit/ffafecb8550d3266505f504c58df292d710763d5))
+
 ## [1.0.10](https://github.com/smacur/Barepatch/compare/v1.0.9...v1.0.10) (2026-12-21)
 
 ### 🐛 Bug Fixes

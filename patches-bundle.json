@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T08:57:33",
-  "description": "## [1.0.10](https://github.com/smacur/Barepatch/compare/v1.0.9...v1.0.10) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Improve video scrubbing responsiveness and seekbar display ([24e5184](https://github.com/smacur/Barepatch/commit/24e5184cce7dbbdfc28128201ca3926b0d389631))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.10/patches-1.0.10.mpp",
+  "created_at": "2026-12-21T09:21:39",
+  "description": "## [1.0.11](https://github.com/smacur/Barepatch/compare/v1.0.10...v1.0.11) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Enhance video gesture controls detection ([ffafecb](https://github.com/smacur/Barepatch/commit/ffafecb8550d3266505f504c58df292d710763d5))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.11/patches-1.0.11.mpp",
   "signature_download_url": "",
-  "version": "1.0.10"
+  "version": "1.0.11"
 }
