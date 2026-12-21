@@ -1,3 +1,9 @@
+## [1.0.3](https://github.com/smacur/Barepatch/compare/v1.0.2...v1.0.3) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* auto pip ([19cc8a6](https://github.com/smacur/Barepatch/commit/19cc8a6cc4641b3362c8e20a15860ea074c67c09))
+
 ## [1.0.2](https://github.com/smacur/Barepatch/compare/v1.0.1...v1.0.2) (2026-12-20)
 
 ### 🐛 Bug Fixes
