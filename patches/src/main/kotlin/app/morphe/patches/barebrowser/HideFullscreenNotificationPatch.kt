@@ -3,6 +3,11 @@ package app.morphe.patches.barebrowser
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal object ExclusiveAccessBubbleShowFingerprint : Fingerprint(
     definingClass = "Lorg/chromium/chrome/browser/ui/ExclusiveAccessBubble;",
@@ -23,14 +28,18 @@ internal object SnackbarManagerShowFingerprint : Fingerprint(
     strings = listOf("Snackbar.Shown", "Snackbar.QueueDepthAtInsertion"),
 )
 
-internal object BarePlayerEnterFullscreenFingerprint : Fingerprint(
-    definingClass = "Lc81;",
-    name = "e",
+internal object HideFsControllerResolveFingerprint : Fingerprint(
     returnType = "V",
-    parameters = listOf(
-        "Lorg/chromium/chrome/browser/tab/Tab;",
-        "Lorg/chromium/chrome/browser/fullscreen/FullscreenOptions;",
+    parameters = listOf("D", "D", "D", "I"),
+    strings = listOf(
+        "const v=bp.v;if(!v)return null;const st=v.style;st.setProperty('transition','scale %dms ease-out, translate %dms ease-out','important');if(%f<=1.001&&Math.abs(%f)<0.5&&Math.abs(%f)<0.5){st.setProperty('scale','1','important');bp.move(st,0,0,1);}else{st.setProperty('scale','%f','important');bp.move(st,%f,%f,%f);}return true;",
     ),
+)
+
+internal object HideFsPlayerViewResolveFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("D"),
+    strings = listOf("%d:%02d:%02d", "%d:%02d"),
 )
 
 @Suppress("unused")
@@ -40,66 +49,102 @@ val hideFullscreenNotificationPatch = bytecodePatch(
     default = false,
 ) {
     execute {
-        val activityField = SnackbarManagerShowFingerprint.classDef.fields.first {
-            it.type == "Landroidx/fragment/app/FragmentActivity;" || it.type == "Landroid/app/Activity;"
+        runCatching {
+            ExclusiveAccessBubbleShowFingerprint.method.addInstructions(
+                0,
+                "return-void",
+            )
+        }
+        runCatching {
+            ExclusiveAccessBubbleUpdateFingerprint.method.addInstructions(
+                0,
+                "return-void",
+            )
         }
 
-        ExclusiveAccessBubbleShowFingerprint.method.addInstructions(
+        val snackbarClass = SnackbarManagerShowFingerprint.classDef
+        val snackbarType = snackbarClass.type
+        val activityField = snackbarClass.fields.firstOrNull {
+            it.type == "Landroidx/fragment/app/FragmentActivity;" ||
+                it.type == "Landroid/app/Activity;" ||
+                it.type == "Landroidx/appcompat/app/AppCompatActivity;"
+        } ?: error("HideFsNotif: nie znaleziono pola Activity w $snackbarType")
+
+        val controllerClass = HideFsControllerResolveFingerprint.classDef
+        val controllerType = controllerClass.type
+        val weakMapField = controllerClass.fields.firstOrNull {
+            it.type == "Ljava/util/WeakHashMap;" &&
+                (it.accessFlags and AccessFlags.STATIC.value) != 0
+        } ?: error("HideFsNotif: nie znaleziono statycznego weakMapField w $controllerType")
+
+        val playerViewType = HideFsPlayerViewResolveFingerprint.classDef.type
+        val playerViewField = controllerClass.fields.firstOrNull { it.type == playerViewType }
+            ?: error("HideFsNotif: nie znaleziono playerViewField ($playerViewType) w $controllerType")
+
+        val shouldBlockMethod = ImmutableMethod(
+            snackbarType,
+            "shouldBlockSnackbar",
+            listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, "activity")),
+            "Z",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(4, emptyList(), null, null),
+        ).toMutable()
+
+        shouldBlockMethod.addInstructions(
             0,
             """
-                return-void
+                if-eqz p0, :ret_false
+                sget-object v0, $controllerType->${weakMapField.name}:Ljava/util/WeakHashMap;
+                invoke-virtual { v0, p0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :check_window
+                check-cast v0, $controllerType
+                iget-object v0, v0, $controllerType->${playerViewField.name}:$playerViewType
+                if-eqz v0, :check_window
+                const/4 v0, 0x1
+                return v0
+                :check_window
+                invoke-virtual { p0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+                move-result-object v0
+                if-eqz v0, :ret_false
+                invoke-virtual { v0 }, Landroid/view/Window;->getAttributes()Landroid/view/WindowManager${'$'}LayoutParams;
+                move-result-object v1
+                if-eqz v1, :check_decor
+                iget v1, v1, Landroid/view/WindowManager${'$'}LayoutParams;->flags:I
+                and-int/lit16 v1, v1, 0x400
+                if-eqz v1, :check_decor
+                const/4 v0, 0x1
+                return v0
+                :check_decor
+                invoke-virtual { v0 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
+                move-result-object v0
+                if-eqz v0, :ret_false
+                invoke-virtual { v0 }, Landroid/view/View;->getSystemUiVisibility()I
+                move-result v0
+                and-int/lit8 v0, v0, 0x4
+                if-eqz v0, :ret_false
+                const/4 v0, 0x1
+                return v0
+                :ret_false
+                const/4 v0, 0x0
+                return v0
             """.trimIndent(),
         )
-        ExclusiveAccessBubbleUpdateFingerprint.method.addInstructions(
-            0,
-            """
-                return-void
-            """.trimIndent(),
-        )
+
+        snackbarClass.methods.add(shouldBlockMethod)
+
         SnackbarManagerShowFingerprint.method.addInstructions(
             0,
             """
                 iget-object v0, p0, ${activityField.definingClass}->${activityField.name}:${activityField.type}
-                if-eqz v0, :continue_snackbar
-                sget-object v1, Lc81;->L:Ljava/util/WeakHashMap;
-                invoke-virtual { v1, v0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object v1
-                check-cast v1, Lc81;
-                if-eqz v1, :check_fs_manager
-                iget-object v1, v1, Lc81;->t:Lv81;
-                if-nez v1, :block_snackbar
-                :check_fs_manager
-                instance-of v1, v0, Lkr2;
-                if-eqz v1, :continue_snackbar
-                check-cast v0, Lkr2;
-                invoke-virtual { v0 }, Lkr2;->q2()Lg72;
-                move-result-object v0
-                if-eqz v0, :continue_snackbar
-                iget-object v0, v0, Lg72;->M:Lai6;
-                if-eqz v0, :continue_snackbar
-                invoke-virtual { v0 }, Lai6;->b()Z
+                invoke-static { v0 }, $snackbarType->shouldBlockSnackbar(Landroid/app/Activity;)Z
                 move-result v0
-                if-nez v0, :block_snackbar
-                goto :continue_snackbar
-                :block_snackbar
+                if-eqz v0, :continue_snackbar
                 return-void
                 :continue_snackbar
-            """.trimIndent(),
-        )
-        BarePlayerEnterFullscreenFingerprint.method.addInstructions(
-            0,
-            """
-                iget-object v0, p0, Lc81;->q:Lorg/chromium/chrome/browser/ChromeTabbedActivity;
-                if-eqz v0, :end_dismiss_sb
-                invoke-virtual { v0 }, Lkr2;->L()Ltke;
-                move-result-object v0
-                if-eqz v0, :end_dismiss_sb
-                iget-object v1, v0, Ltke;->B:Lgle;
-                if-eqz v1, :end_dismiss_sb
-                invoke-virtual { v1 }, Lgle;->b()V
-                const/4 v1, 0x0
-                iput-object v1, v0, Ltke;->B:Lgle;
-                :end_dismiss_sb
+                nop
             """.trimIndent(),
         )
     }
