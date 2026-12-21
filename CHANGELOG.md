@@ -1,3 +1,9 @@
+## [1.0.28](https://github.com/smacur/Barepatch/compare/v1.0.27...v1.0.28) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* invoke-static method calls in LongPressSpeedPatch ([9c9664d](https://github.com/smacur/Barepatch/commit/9c9664d9a3a84874ea169bd37bfbc054df61ab1b))
+
 ## [1.0.27](https://github.com/smacur/Barepatch/compare/v1.0.26...v1.0.27) (2026-12-21)
 
 ### 🐛 Bug Fixes
