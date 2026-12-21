@@ -5,6 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -24,8 +25,20 @@ internal object CreateNewTabFingerprint : Fingerprint(
     parameters = createNewTabParams,
 )
 
-internal object HomepageManagerResolveFingerprint : Fingerprint(
+internal object HomepageManagerBothKeysFingerprint : Fingerprint(
     strings = listOf("Chrome.Homepage.UseDefaultUri", "Chrome.Homepage.CustomUri"),
+)
+
+internal object HomepageManagerCustomUriFingerprint : Fingerprint(
+    strings = listOf("Chrome.Homepage.CustomUri"),
+)
+
+internal object HomepageManagerUseDefaultFingerprint : Fingerprint(
+    strings = listOf("Chrome.Homepage.UseDefaultUri"),
+)
+
+internal object HomepageManagerDirectFingerprint : Fingerprint(
+    definingClass = "Lorg/chromium/chrome/browser/homepage/HomepageManager;",
 )
 
 internal object LoadUrlParamsResolveFingerprint : Fingerprint(
@@ -39,6 +52,20 @@ internal object GurlResolveFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
+private fun resolveHomepageClass(): ClassDef {
+    val candidates = listOf(
+        HomepageManagerBothKeysFingerprint,
+        HomepageManagerCustomUriFingerprint,
+        HomepageManagerUseDefaultFingerprint,
+        HomepageManagerDirectFingerprint,
+    )
+    for (fp in candidates) {
+        val matched = runCatching { fp.classDef }.getOrNull()
+        if (matched != null) return matched
+    }
+    error("CustomNewTab: nie znaleziono klasy HomepageManager dla żadnego fingerprinta.")
+}
+
 @Suppress("unused")
 val customNewTabPatch = bytecodePatch(
     name = "Custom New Tab URL from Homepage",
@@ -49,7 +76,7 @@ val customNewTabPatch = bytecodePatch(
         val tabCreatorClass = CreateNewTabFingerprint.classDef
         val tabCreatorType = tabCreatorClass.type
 
-        val homepageClass = HomepageManagerResolveFingerprint.classDef
+        val homepageClass = resolveHomepageClass()
         val homepageType = homepageClass.type
 
         val getInstanceMethod = homepageClass.methods.firstOrNull { method ->
