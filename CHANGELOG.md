@@ -1,3 +1,9 @@
+## [1.0.6](https://github.com/smacur/Barepatch/compare/v1.0.5...v1.0.6) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Refactor AutoPipControllerResolveFingerprint parameters ([53e6750](https://github.com/smacur/Barepatch/commit/53e675095d43d72998ac38970cf7273e28a64800))
+
 ## [1.0.5](https://github.com/smacur/Barepatch/compare/v1.0.4...v1.0.5) (2026-12-21)
 
 ### 🐛 Bug Fixes
