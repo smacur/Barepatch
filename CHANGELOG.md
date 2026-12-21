@@ -1,3 +1,11 @@
+## [1.0.33](https://github.com/smacur/Barepatch/compare/v1.0.32...v1.0.33) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Enhance PlayerCastButtonPatch with new functionalities ([1b450b6](https://github.com/smacur/Barepatch/commit/1b450b6467d132547f9a5b1dbac17374de84a0eb))
+* Implement Cast button in fullscreen player ([4cd8645](https://github.com/smacur/Barepatch/commit/4cd86458fccc4da0fedf55381089c2fefbed5121))
+* Implement native Cast button in fullscreen player ([c4981e5](https://github.com/smacur/Barepatch/commit/c4981e532b27ec95c691f86ec0ddabec4535518b))
+
 ## [1.0.32](https://github.com/smacur/Barepatch/compare/v1.0.31...v1.0.32) (2026-12-21)
 
 ### 🐛 Bug Fixes

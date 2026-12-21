@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T13:56:17",
-  "description": "## [1.0.32](https://github.com/smacur/Barepatch/compare/v1.0.31...v1.0.32) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Refactor PlayerCastButtonPatch initialization logic ([113d831](https://github.com/smacur/Barepatch/commit/113d831a9a8bd31079ea36fceb98da51934d87a7))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.32/patches-1.0.32.mpp",
+  "created_at": "2026-12-21T15:09:17",
+  "description": "## [1.0.33](https://github.com/smacur/Barepatch/compare/v1.0.32...v1.0.33) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Enhance PlayerCastButtonPatch with new functionalities ([1b450b6](https://github.com/smacur/Barepatch/commit/1b450b6467d132547f9a5b1dbac17374de84a0eb))\n* Implement Cast button in fullscreen player ([4cd8645](https://github.com/smacur/Barepatch/commit/4cd86458fccc4da0fedf55381089c2fefbed5121))\n* Implement native Cast button in fullscreen player ([c4981e5](https://github.com/smacur/Barepatch/commit/c4981e532b27ec95c691f86ec0ddabec4535518b))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.33/patches-1.0.33.mpp",
   "signature_download_url": "",
-  "version": "1.0.32"
+  "version": "1.0.33"
 }
