@@ -1,3 +1,9 @@
+## [1.0.7](https://github.com/smacur/Barepatch/compare/v1.0.6...v1.0.7) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Implement findActivityField function and update references ([8480be5](https://github.com/smacur/Barepatch/commit/8480be5df6f113f4ab1f2fde9fa0f64a3233a6bd))
+
 ## [1.0.6](https://github.com/smacur/Barepatch/compare/v1.0.5...v1.0.6) (2026-12-21)
 
 ### 🐛 Bug Fixes
