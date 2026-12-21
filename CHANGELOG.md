@@ -1,3 +1,9 @@
+## [1.0.29](https://github.com/smacur/Barepatch/compare/v1.0.28...v1.0.29) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Implement SnackbarView dismissal in fullscreen mode ([eaf623e](https://github.com/smacur/Barepatch/commit/eaf623e7ee48790aee4d15014f3b1c454514068e))
+
 ## [1.0.28](https://github.com/smacur/Barepatch/compare/v1.0.27...v1.0.28) (2026-12-21)
 
 ### 🐛 Bug Fixes
