@@ -5,22 +5,17 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
-internal object PlayerSpeedsClinitFingerprint : Fingerprint(
-    definingClass = "Lv81;",
-    name = "<clinit>",
-    returnType = "V",
-    parameters = emptyList(),
-)
-
-internal object PlayerSpeedMenuClickFingerprint : Fingerprint(
-    definingClass = "Lg81;",
-    name = "onClick",
-    returnType = "V",
-    parameters = listOf("Landroid/view/View;"),
+internal object ExtraSpeedsPlayerViewResolveFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("D"),
+    strings = listOf("%d:%02d:%02d", "%d:%02d"),
 )
 
 @Suppress("unused")
@@ -30,13 +25,23 @@ val extraPlaybackSpeedsPatch = bytecodePatch(
     default = false,
 ) {
     execute {
-        PlayerSpeedsClinitFingerprint.method.addInstructions(
-            0,
+        val playerViewClass = ExtraSpeedsPlayerViewResolveFingerprint.classDef
+        val playerViewType = playerViewClass.type
+
+        val speedsField = playerViewClass.fields.firstOrNull { field ->
+            (field.accessFlags and AccessFlags.STATIC.value) != 0 && field.type == "[D"
+        } ?: error("ExtraPlaybackSpeeds: nie znaleziono statycznego pola [D w $playerViewType")
+
+        val clinitMethod = playerViewClass.methods.firstOrNull { it.name == "<clinit>" }
+            ?: error("ExtraPlaybackSpeeds: nie znaleziono <clinit> w $playerViewType")
+
+        clinitMethod.addInstructions(
+            clinitMethod.instructions.count() - 1,
             """
                 const/16 v0, 0xe
                 new-array v0, v0, [D
                 fill-array-data v0, :speed_array
-                sput-object v0, Lv81;->Y0:[D
+                sput-object v0, $playerViewType->${speedsField.name}:[D
                 return-void
 
                 :speed_array
@@ -59,7 +64,30 @@ val extraPlaybackSpeedsPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        val clickMethod = PlayerSpeedMenuClickFingerprint.method
+        val speedMenuClickFingerprint = object : Fingerprint(
+            name = "onClick",
+            returnType = "V",
+            parameters = listOf("Landroid/view/View;"),
+            custom = { method, classDef ->
+                val insns = method.implementation?.instructions ?: return@Fingerprint false
+                val hasLimit9 = insns.any { insn ->
+                    (insn.opcode == Opcode.CONST_16 || insn.opcode == Opcode.CONST) &&
+                        (insn as NarrowLiteralInstruction).narrowLiteral == 9
+                }
+                if (!hasLimit9) return@Fingerprint false
+
+                val referencesPlayerView = classDef.fields.any { it.type == playerViewType } ||
+                    insns.any { insn ->
+                        insn.opcode == Opcode.SGET_OBJECT &&
+                            ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.let { ref ->
+                                ref.definingClass == playerViewType && ref.name == speedsField.name
+                            } == true
+                    }
+                referencesPlayerView
+            },
+        ) {}
+
+        val clickMethod = speedMenuClickFingerprint.method
         val limitInsn = clickMethod.instructions.first {
             (it.opcode == Opcode.CONST_16 || it.opcode == Opcode.CONST) &&
                 (it as NarrowLiteralInstruction).narrowLiteral == 9
