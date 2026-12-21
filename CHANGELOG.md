@@ -1,3 +1,9 @@
+## [1.0.10](https://github.com/smacur/Barepatch/compare/v1.0.9...v1.0.10) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Improve video scrubbing responsiveness and seekbar display ([24e5184](https://github.com/smacur/Barepatch/commit/24e5184cce7dbbdfc28128201ca3926b0d389631))
+
 ## [1.0.9](https://github.com/smacur/Barepatch/compare/v1.0.8...v1.0.9) (2026-12-21)
 
 ### 🐛 Bug Fixes
