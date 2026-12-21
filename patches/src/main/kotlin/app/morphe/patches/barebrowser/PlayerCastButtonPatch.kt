@@ -2,18 +2,30 @@ package app.morphe.patches.barebrowser
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-internal object PlayerLayoutBarsFingerprint : Fingerprint(
-    definingClass = "Lv81;",
-    name = "e",
+internal object CastControllerResolveFingerprint : Fingerprint(
     returnType = "V",
-    parameters = emptyList(),
+    parameters = listOf("D", "D", "D", "I"),
+    strings = listOf(
+        "const v=bp.v;if(!v)return null;const st=v.style;st.setProperty('transition','scale %dms ease-out, translate %dms ease-out','important');if(%f<=1.001&&Math.abs(%f)<0.5&&Math.abs(%f)<0.5){st.setProperty('scale','1','important');bp.move(st,0,0,1);}else{st.setProperty('scale','%f','important');bp.move(st,%f,%f,%f);}return true;",
+    ),
+)
+
+internal object CastPlayerViewResolveFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("D"),
+    strings = listOf("%d:%02d:%02d", "%d:%02d"),
 )
 
 @Suppress("unused")
@@ -23,7 +35,10 @@ val playerCastButtonPatch = bytecodePatch(
     default = false,
 ) {
     execute {
-        val playerClass = PlayerLayoutBarsFingerprint.classDef
+        val controllerClass = CastControllerResolveFingerprint.classDef
+        val controllerType = controllerClass.type
+        val playerClass = CastPlayerViewResolveFingerprint.classDef
+        val playerType = playerClass.type
 
         if (!playerClass.interfaces.contains("Landroid/view/View\$OnClickListener;")) {
             playerClass.interfaces.add("Landroid/view/View\$OnClickListener;")
@@ -31,6 +46,84 @@ val playerCastButtonPatch = bytecodePatch(
         if (!playerClass.interfaces.contains("Lorg/chromium/base/Callback;")) {
             playerClass.interfaces.add("Lorg/chromium/base/Callback;")
         }
+
+        val controllerField = playerClass.fields.firstOrNull { it.type == controllerType }
+            ?: error("PlayerCastButton: nie znaleziono pola $controllerType w $playerType")
+
+        val webContentsField = controllerClass.fields.firstOrNull {
+            it.type == "Lorg/chromium/content_public/browser/WebContents;"
+        } ?: error("PlayerCastButton: nie znaleziono pola WebContents w $controllerType")
+
+        var bridgeRef: MethodReference? = null
+        var jsWrapperRef: MethodReference? = null
+        var frameIdFieldName: String? = null
+
+        val bridgeCallerInsns = controllerClass.methods.firstNotNullOfOrNull { method ->
+            val insns = method.implementation?.instructions?.toList() ?: return@firstNotNullOfOrNull null
+            val bIdx = insns.indexOfFirst { insn ->
+                insn.opcode == Opcode.INVOKE_STATIC &&
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let { ref ->
+                        ref.definingClass == "Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;" &&
+                            ref.parameterTypes.size == 5 &&
+                            ref.parameterTypes[0].toString() == "Lorg/chromium/content_public/browser/WebContents;" &&
+                            ref.parameterTypes[1].toString() == "I" &&
+                            ref.parameterTypes[2].toString() == "Ljava/lang/String;" &&
+                            ref.parameterTypes[3].toString() == "Z" &&
+                            ref.parameterTypes[4].toString() == "Lorg/chromium/base/Callback;"
+                    } == true
+            }
+            if (bIdx == -1) return@firstNotNullOfOrNull null
+            bridgeRef = (insns[bIdx] as ReferenceInstruction).reference as MethodReference
+            insns.subList(0, bIdx)
+        } ?: error("PlayerCastButton: nie znaleziono wywołania BarePlayerBridge w $controllerType")
+
+        for (insn in bridgeCallerInsns) {
+            if (insn.opcode == Opcode.INVOKE_STATIC) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (ref.parameterTypes.size == 1 &&
+                    ref.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                    ref.returnType == "Ljava/lang/String;" &&
+                    ref.definingClass != "Ljava/lang/String;"
+                ) {
+                    jsWrapperRef = ref
+                }
+            } else if (insn.opcode == Opcode.IGET) {
+                val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                if (ref.definingClass == controllerType && ref.type == "I") {
+                    frameIdFieldName = ref.name
+                }
+            }
+        }
+
+        val resolvedBridge = bridgeRef!!
+        val resolvedFrameId = frameIdFieldName
+            ?: controllerClass.fields.firstOrNull { it.type == "I" && (it.accessFlags and AccessFlags.STATIC.value) == 0 }?.name
+            ?: error("PlayerCastButton: nie znaleziono pola frameId (I) w $controllerType")
+
+        val showToastMethod = playerClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.returnType == "V" &&
+                method.parameterTypes.size == 1 &&
+                method.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                method.implementation?.instructions?.any { insn ->
+                    insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                            it.definingClass == "Landroid/os/Handler;" &&
+                                (it.name == "removeCallbacks" || it.name == "postDelayed")
+                        } == true
+                } == true
+        }
+
+        val initMethod = playerClass.methods.firstOrNull { it.name == "<init>" }
+            ?: error("PlayerCastButton: nie znaleziono <init> w $playerType")
+
+        val topBarFieldName = initMethod.instructions
+            .filter { it.opcode == Opcode.IPUT_OBJECT }
+            .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            .firstOrNull { it.definingClass == playerType && it.type == "Landroid/widget/LinearLayout;" }
+            ?.name
+            ?: playerClass.fields.firstOrNull { it.type == "Landroid/widget/LinearLayout;" }?.name
+            ?: error("PlayerCastButton: nie znaleziono pola LinearLayout w $playerType")
 
         val castJs =
             "const g=(w)=>{try{if(w&&w.cast&&w.cast.framework&&w.cast.framework.CastContext){" +
@@ -59,8 +152,17 @@ val playerCastButtonPatch = bytecodePatch(
                 "return u.startsWith('blob:')?'Remote (blob)':'Remote (src)';}" +
                 "return 'No Cast API';"
 
+        val wrapJsSmali = if (jsWrapperRef != null) {
+            """
+                invoke-static { v3 }, ${jsWrapperRef!!.definingClass}->${jsWrapperRef!!.name}(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v3
+            """.trimIndent()
+        } else {
+            ""
+        }
+
         val onClickMethod = ImmutableMethod(
-            playerClass.type,
+            playerType,
             "onClick",
             listOf(ImmutableMethodParameter("Landroid/view/View;", null, "view")),
             "V",
@@ -73,24 +175,29 @@ val playerCastButtonPatch = bytecodePatch(
         onClickMethod.addInstructions(
             0,
             """
-                iget-object v0, p0, Lv81;->r:Lc81;
+                iget-object v0, p0, $playerType->${controllerField.name}:$controllerType
                 if-eqz v0, :end_click
-                iget-object v1, v0, Lc81;->v:Lorg/chromium/content_public/browser/WebContents;
+                iget-object v1, v0, $controllerType->${webContentsField.name}:Lorg/chromium/content_public/browser/WebContents;
                 if-eqz v1, :end_click
-                iget v2, v0, Lc81;->w:I
+                iget v2, v0, $controllerType->$resolvedFrameId:I
                 const-string v3, "$castJs"
-                invoke-static { v3 }, Le81;->a(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v3
+                $wrapJsSmali
                 const/4 v4, 0x1
                 move-object v5, p0
-                invoke-static { v1, v2, v3, v4, v5 }, Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;->b(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
+                invoke-static { v1, v2, v3, v4, v5 }, ${resolvedBridge.definingClass}->${resolvedBridge.name}(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
                 :end_click
                 return-void
             """.trimIndent(),
         )
 
+        val showResultSmali = if (showToastMethod != null) {
+            "invoke-virtual { p0, v0 }, $playerType->${showToastMethod.name}(Ljava/lang/String;)V"
+        } else {
+            ""
+        }
+
         val onResultMethod = ImmutableMethod(
-            playerClass.type,
+            playerType,
             "onResult",
             listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "result")),
             "V",
@@ -115,27 +222,27 @@ val playerCastButtonPatch = bytecodePatch(
                 invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
                 move-result v1
                 if-nez v1, :end_cb
-                invoke-virtual { p0, v0 }, Lv81;->o(Ljava/lang/String;)V
+                $showResultSmali
                 :end_cb
                 return-void
             """.trimIndent(),
         )
 
         val addCastButtonMethod = ImmutableMethod(
-            playerClass.type,
+            playerType,
             "addCastButton",
-            listOf(ImmutableMethodParameter("Lv81;", null, "player")),
+            listOf(ImmutableMethodParameter(playerType, null, "player")),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(6, emptyList(), null, null),
+            ImmutableMethodImplementation(7, emptyList(), null, null),
         ).toMutable()
 
         addCastButtonMethod.addInstructions(
             0,
             """
-                iget-object v0, p0, Lv81;->S:Landroid/widget/LinearLayout;
+                iget-object v0, p0, $playerType->$topBarFieldName:Landroid/widget/LinearLayout;
                 if-eqz v0, :end_add
                 const-string v1, "bare_cast_btn"
                 invoke-virtual { v0, v1 }, Landroid/view/View;->findViewWithTag(Ljava/lang/Object;)Landroid/view/View;
@@ -155,12 +262,17 @@ val playerCastButtonPatch = bytecodePatch(
                 invoke-virtual { v3, v1, v2 }, Landroid/widget/TextView;->setTextSize(IF)V
                 const/16 v1, 0x11
                 invoke-virtual { v3, v1 }, Landroid/widget/TextView;->setGravity(I)V
-                const/16 v1, 0xa
-                invoke-virtual { p0, v1 }, Lv81;->b(I)I
-                move-result v1
-                const/4 v2, 0x6
-                invoke-virtual { p0, v2 }, Lv81;->b(I)I
-                move-result v2
+                invoke-virtual { p0 }, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+                move-result-object v4
+                invoke-virtual { v4 }, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+                move-result-object v4
+                iget v4, v4, Landroid/util/DisplayMetrics;->density:F
+                const/high16 v1, 0x41200000
+                mul-float/2addr v1, v4
+                float-to-int v1, v1
+                const/high16 v2, 0x40c00000
+                mul-float/2addr v2, v4
+                float-to-int v2, v2
                 invoke-virtual { v3, v1, v2, v1, v2 }, Landroid/view/View;->setPadding(IIII)V
                 const/4 v1, 0x1
                 invoke-virtual { v3, v1 }, Landroid/view/View;->setClickable(Z)V
@@ -175,11 +287,14 @@ val playerCastButtonPatch = bytecodePatch(
         playerClass.methods.add(onResultMethod)
         playerClass.methods.add(addCastButtonMethod)
 
-        val layoutBarsMethod = PlayerLayoutBarsFingerprint.method
-        layoutBarsMethod.addInstructions(
-            0,
+        val returnVoidIndex = initMethod.instructions
+            .indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+            .takeIf { it != -1 } ?: (initMethod.instructions.count() - 1)
+
+        initMethod.addInstructions(
+            returnVoidIndex,
             """
-                invoke-static/range { p0 .. p0 }, Lv81;->addCastButton(Lv81;)V
+                invoke-static/range { p0 .. p0 }, $playerType->addCastButton($playerType)V
             """.trimIndent(),
         )
     }
