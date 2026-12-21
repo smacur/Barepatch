@@ -1,3 +1,9 @@
+## [1.0.26](https://github.com/smacur/Barepatch/compare/v1.0.25...v1.0.26) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Add method to initialize extra playback speeds ([18f092d](https://github.com/smacur/Barepatch/commit/18f092d9936ce9557667b9d5618d05ff9e49af42))
+
 ## [1.0.25](https://github.com/smacur/Barepatch/compare/v1.0.24...v1.0.25) (2026-12-21)
 
 ### 🐛 Bug Fixes
