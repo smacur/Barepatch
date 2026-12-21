@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T13:49:42",
-  "description": "## [1.0.31](https://github.com/smacur/Barepatch/compare/v1.0.30...v1.0.31) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Enhance PlayerCastButtonPatch for casting support ([35fee18](https://github.com/smacur/Barepatch/commit/35fee182688e05280d2c46cbad1a1ccd99f2e616))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.31/patches-1.0.31.mpp",
+  "created_at": "2026-12-21T13:56:17",
+  "description": "## [1.0.32](https://github.com/smacur/Barepatch/compare/v1.0.31...v1.0.32) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Refactor PlayerCastButtonPatch initialization logic ([113d831](https://github.com/smacur/Barepatch/commit/113d831a9a8bd31079ea36fceb98da51934d87a7))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.32/patches-1.0.32.mpp",
   "signature_download_url": "",
-  "version": "1.0.31"
+  "version": "1.0.32"
 }

@@ -1,3 +1,9 @@
+## [1.0.32](https://github.com/smacur/Barepatch/compare/v1.0.31...v1.0.32) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Refactor PlayerCastButtonPatch initialization logic ([113d831](https://github.com/smacur/Barepatch/commit/113d831a9a8bd31079ea36fceb98da51934d87a7))
+
 ## [1.0.31](https://github.com/smacur/Barepatch/compare/v1.0.30...v1.0.31) (2026-12-21)
 
 ### 🐛 Bug Fixes
