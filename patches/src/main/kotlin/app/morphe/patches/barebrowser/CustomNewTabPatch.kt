@@ -5,7 +5,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -52,37 +51,6 @@ internal object GurlResolveFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-private fun findHomepageManagerByContract(classes: Iterable<ClassDef>): ClassDef? {
-    return classes.firstOrNull { classDef ->
-        val type = classDef.type
-        if (type.startsWith("Ljava/") ||
-            type.startsWith("Landroid/") ||
-            type.startsWith("Landroidx/") ||
-            type.startsWith("Lorg/chromium/")
-        ) {
-            return@firstOrNull false
-        }
-
-        val hasSingleton = classDef.methods.any { method ->
-            (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
-                method.parameterTypes.isEmpty() &&
-                method.returnType == type
-        }
-        val hasEnabledCheck = classDef.methods.any { method ->
-            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
-                method.parameterTypes.isEmpty() &&
-                method.returnType == "Z"
-        }
-        val hasGurlGetter = classDef.methods.any { method ->
-            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
-                method.parameterTypes.isEmpty() &&
-                method.returnType == "Lorg/chromium/url/GURL;"
-        }
-
-        hasSingleton && hasEnabledCheck && hasGurlGetter
-    }
-}
-
 @Suppress("unused")
 val customNewTabPatch = bytecodePatch(
     name = "Custom New Tab URL from Homepage",
@@ -95,9 +63,7 @@ val customNewTabPatch = bytecodePatch(
             HomepageManagerCustomUriFingerprint,
             HomepageManagerUseDefaultFingerprint,
             HomepageManagerDirectFingerprint,
-        ).firstNotNullOfOrNull { fp -> runCatching { fp.classDef }.getOrNull() }
-            ?: findHomepageManagerByContract(classes.map { it.classDef })
-            ?: return@execute
+        ).firstNotNullOfOrNull { fp -> runCatching { fp.classDef }.getOrNull() } ?: return@execute
 
         val homepageType = homepageClass.type
 
