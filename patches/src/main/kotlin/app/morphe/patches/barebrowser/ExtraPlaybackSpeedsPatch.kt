@@ -35,8 +35,12 @@ val extraPlaybackSpeedsPatch = bytecodePatch(
         val clinitMethod = playerViewClass.methods.firstOrNull { it.name == "<clinit>" }
             ?: error("ExtraPlaybackSpeeds: nie znaleziono <clinit> w $playerViewType")
 
+        val returnVoidIndex = clinitMethod.instructions
+            .indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+            .takeIf { it != -1 } ?: 0
+
         clinitMethod.addInstructions(
-            clinitMethod.instructions.count() - 1,
+            returnVoidIndex,
             """
                 const/16 v0, 0xe
                 new-array v0, v0, [D
