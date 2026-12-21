@@ -9,19 +9,23 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
+private val createNewTabParams = listOf(
+    "Lorg/chromium/content_public/browser/LoadUrlParams;",
+    "Ljava/lang/String;",
+    "I",
+    "Lorg/chromium/chrome/browser/tab/Tab;",
+    "I",
+    "Landroid/content/Intent;",
+    "Z",
+)
+
 internal object CreateNewTabFingerprint : Fingerprint(
-    definingClass = "Lry2;",
-    name = "m",
     returnType = "Lorg/chromium/chrome/browser/tab/Tab;",
-    parameters = listOf(
-        "Lorg/chromium/content_public/browser/LoadUrlParams;",
-        "Ljava/lang/String;",
-        "I",
-        "Lorg/chromium/chrome/browser/tab/Tab;",
-        "I",
-        "Landroid/content/Intent;",
-        "Z",
-    ),
+    parameters = createNewTabParams,
+)
+
+internal object HomepageManagerResolveFingerprint : Fingerprint(
+    strings = listOf("Chrome.Homepage.UseDefaultUri", "Chrome.Homepage.CustomUri"),
 )
 
 @Suppress("unused")
@@ -32,9 +36,15 @@ val customNewTabPatch = bytecodePatch(
 ) {
     execute {
         val tabCreatorClass = CreateNewTabFingerprint.classDef
+        val tabCreatorType = tabCreatorClass.type
+
+        // Jeśli w Twoim APK R8 zmieniło nazwę singletona strony głównej, od razu zorientujesz się z logu
+        // zamiast cicho psuć otwieranie kart.
+        val homepageClass = runCatching { HomepageManagerResolveFingerprint.classDef }.getOrNull()
+        val homepageType = homepageClass?.type ?: "Lr67;"
 
         val overrideHelper = ImmutableMethod(
-            tabCreatorClass.type,
+            tabCreatorType,
             "overrideNewTabUrl",
             listOf(
                 ImmutableMethodParameter(
@@ -65,13 +75,13 @@ val customNewTabPatch = bytecodePatch(
                 move-result v1
                 if-eqz v1, :end
                 :do_override
-                invoke-static {}, Lr67;->d()Lr67;
+                invoke-static {}, $homepageType->d()$homepageType
                 move-result-object v0
                 if-eqz v0, :end
-                invoke-virtual { v0 }, Lr67;->k()Z
+                invoke-virtual { v0 }, $homepageType->k()Z
                 move-result v1
                 if-eqz v1, :end
-                invoke-virtual { v0 }, Lr67;->f()Lorg/chromium/url/GURL;
+                invoke-virtual { v0 }, $homepageType->f()Lorg/chromium/url/GURL;
                 move-result-object v0
                 if-eqz v0, :end
                 iget-object v0, v0, Lorg/chromium/url/GURL;->a:Ljava/lang/String;
@@ -91,7 +101,7 @@ val customNewTabPatch = bytecodePatch(
         createTabMethod.addInstructions(
             0,
             """
-                invoke-static/range { p1 .. p1 }, Lry2;->overrideNewTabUrl(Lorg/chromium/content_public/browser/LoadUrlParams;)V
+                invoke-static/range { p1 .. p1 }, $tabCreatorType->overrideNewTabUrl(Lorg/chromium/content_public/browser/LoadUrlParams;)V
             """.trimIndent(),
         )
     }
