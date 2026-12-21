@@ -99,32 +99,41 @@ val hideFullscreenNotificationPatch = bytecodePatch(
                 sget-object v0, $controllerType->${weakMapField.name}:Ljava/util/WeakHashMap;
                 invoke-virtual { v0, p0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
                 move-result-object v0
-                if-eqz v0, :check_window
+                if-eqz v0, :check_insets
                 check-cast v0, $controllerType
                 iget-object v0, v0, $controllerType->${playerViewField.name}:$playerViewType
-                if-eqz v0, :check_window
+                if-eqz v0, :check_insets
                 const/4 v0, 0x1
                 return v0
-                :check_window
+                :check_insets
+                sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+                const/16 v1, 0x1e
+                if-lt v0, v1, :check_legacy
+                invoke-virtual { p0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
+                move-result-object v0
+                if-eqz v0, :ret_false
+                invoke-virtual { v0 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
+                move-result-object v0
+                if-eqz v0, :ret_false
+                invoke-virtual { v0 }, Landroid/view/View;->getRootWindowInsets()Landroid/view/WindowInsets;
+                move-result-object v0
+                if-eqz v0, :check_legacy
+                const/4 v1, 0x1
+                invoke-virtual { v0, v1 }, Landroid/view/WindowInsets;->isVisible(I)Z
+                move-result v0
+                if-nez v0, :check_legacy
+                const/4 v0, 0x1
+                return v0
+                :check_legacy
                 invoke-virtual { p0 }, Landroid/app/Activity;->getWindow()Landroid/view/Window;
                 move-result-object v0
                 if-eqz v0, :ret_false
                 invoke-virtual { v0 }, Landroid/view/Window;->getAttributes()Landroid/view/WindowManager${'$'}LayoutParams;
                 move-result-object v1
-                if-eqz v1, :check_decor
+                if-eqz v1, :ret_false
                 iget v1, v1, Landroid/view/WindowManager${'$'}LayoutParams;->flags:I
                 and-int/lit16 v1, v1, 0x400
-                if-eqz v1, :check_decor
-                const/4 v0, 0x1
-                return v0
-                :check_decor
-                invoke-virtual { v0 }, Landroid/view/Window;->getDecorView()Landroid/view/View;
-                move-result-object v0
-                if-eqz v0, :ret_false
-                invoke-virtual { v0 }, Landroid/view/View;->getSystemUiVisibility()I
-                move-result v0
-                and-int/lit8 v0, v0, 0x4
-                if-eqz v0, :ret_false
+                if-eqz v1, :ret_false
                 const/4 v0, 0x1
                 return v0
                 :ret_false
