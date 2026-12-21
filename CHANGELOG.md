@@ -1,3 +1,9 @@
+## [1.0.25](https://github.com/smacur/Barepatch/compare/v1.0.24...v1.0.25) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Adjust clinit method to insert playback speeds array ([ea51085](https://github.com/smacur/Barepatch/commit/ea51085a91d8e02b4c36774f49952fee87549101))
+
 ## [1.0.24](https://github.com/smacur/Barepatch/compare/v1.0.23...v1.0.24) (2026-12-21)
 
 ### 🐛 Bug Fixes
