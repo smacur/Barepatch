@@ -1,3 +1,10 @@
+## [1.0.24](https://github.com/smacur/Barepatch/compare/v1.0.23...v1.0.24) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Improve logic for playback speed patch ([dbd0407](https://github.com/smacur/Barepatch/commit/dbd0407224c9bde8de0e22d8a5552e07969c9ff6))
+* Refactor ExtraPlaybackSpeedsPatch for playback speeds ([18a6a0b](https://github.com/smacur/Barepatch/commit/18a6a0b6c40289628425c7e1f39b4af0bd71365d))
+
 ## [1.0.23](https://github.com/smacur/Barepatch/compare/v1.0.22...v1.0.23) (2026-12-21)
 
 ### 🐛 Bug Fixes
