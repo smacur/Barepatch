@@ -69,21 +69,24 @@ val extraPlaybackSpeedsPatch = bytecodePatch(
             returnType = "V",
             parameters = listOf("Landroid/view/View;"),
             custom = { method, classDef ->
-                val insns = method.implementation?.instructions ?: return@Fingerprint false
-                val hasLimit9 = insns.any { insn ->
-                    (insn.opcode == Opcode.CONST_16 || insn.opcode == Opcode.CONST) &&
-                        (insn as NarrowLiteralInstruction).narrowLiteral == 9
-                }
-                if (!hasLimit9) return@Fingerprint false
-
-                val referencesPlayerView = classDef.fields.any { it.type == playerViewType } ||
-                    insns.any { insn ->
-                        insn.opcode == Opcode.SGET_OBJECT &&
-                            ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.let { ref ->
-                                ref.definingClass == playerViewType && ref.name == speedsField.name
-                            } == true
+                val insns = method.implementation?.instructions
+                if (insns == null) {
+                    false
+                } else {
+                    val hasLimit9 = insns.any { insn ->
+                        (insn.opcode == Opcode.CONST_16 || insn.opcode == Opcode.CONST) &&
+                            (insn as NarrowLiteralInstruction).narrowLiteral == 9
                     }
-                referencesPlayerView
+                    hasLimit9 && (
+                        classDef.fields.any { it.type == playerViewType } ||
+                            insns.any { insn ->
+                                insn.opcode == Opcode.SGET_OBJECT &&
+                                    ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.let { ref ->
+                                        ref.definingClass == playerViewType && ref.name == speedsField.name
+                                    } == true
+                            }
+                        )
+                }
             },
         ) {}
 
