@@ -38,56 +38,54 @@ val autoPipPatch = bytecodePatch(
         val pipClass = PipControllerResolveFingerprint.classDef
         val pipUpdateMethod = PipControllerResolveFingerprint.method
 
-        // Jedyna metoda (Z)Z w kontrolerze PiP (dawne b(Z)Z)
-        val shouldAttemptMethod = pipClass.methods.first {
+        val shouldAttemptMethod = pipClass.methods.firstOrNull {
             it.returnType == "Z" &&
                 it.parameterTypes.size == 1 &&
                 it.parameterTypes[0].toString() == "Z"
-        }
+        } ?: error("AutoPip: nie znaleziono shouldAttemptMethod w ${pipClass.type}")
 
-        // Jedyne pole obiektowe czytane w metodzie aktualizującej PiP (dawne d:Lty2;)
-        val pipActivityField = pipUpdateMethod.instructions.firstNotNullOf { insn ->
+        val pipActivityField = pipUpdateMethod.instructions.firstNotNullOfOrNull { insn ->
             if (insn.opcode == Opcode.IGET_OBJECT) {
                 val ref = (insn as ReferenceInstruction).reference as? FieldReference
                 if (ref != null && ref.definingClass == pipClass.type) ref else null
             } else {
                 null
             }
-        }
+        } ?: error("AutoPip: nie znaleziono pipActivityField w ${pipClass.type}->${pipUpdateMethod.name}")
 
         val controllerClass = AutoPipControllerResolveFingerprint.classDef
         val controllerType = controllerClass.type
-        val weakMapField = controllerClass.fields.first { it.type == "Ljava/util/WeakHashMap;" }
-        val controllerActivityField = controllerClass.fields.first {
+        val weakMapField = controllerClass.fields.firstOrNull { it.type == "Ljava/util/WeakHashMap;" }
+            ?: error("AutoPip: nie znaleziono weakMapField w $controllerType")
+        val controllerActivityField = controllerClass.fields.firstOrNull {
             it.type == "Lorg/chromium/chrome/browser/ChromeTabbedActivity;"
-        }
+        } ?: error("AutoPip: nie znaleziono controllerActivityField w $controllerType")
 
         val playerViewClass = AutoPipPlayerViewResolveFingerprint.classDef
         val playerViewType = playerViewClass.type
-        val playerViewField = controllerClass.fields.first { it.type == playerViewType }
-        val playerViewActivityField = playerViewClass.fields.first {
+        val playerViewField = controllerClass.fields.firstOrNull { it.type == playerViewType }
+            ?: error("AutoPip: nie znaleziono playerViewField ($playerViewType) w $controllerType")
+        val playerViewActivityField = playerViewClass.fields.firstOrNull {
             it.type == "Lorg/chromium/chrome/browser/ChromeTabbedActivity;"
-        }
+        } ?: error("AutoPip: nie znaleziono playerViewActivityField w $playerViewType")
 
-        // Metoda gotowości widoku (dawne Lkd1;->k()V) — jedyna ()V z animacją 340 ms (0x154)
-        val playerReadyMethod = playerViewClass.methods.first { method ->
+        val playerReadyMethod = playerViewClass.methods.firstOrNull { method ->
             method.returnType == "V" &&
                 method.parameterTypes.isEmpty() &&
                 method.implementation?.instructions?.any { insn ->
                     (insn is WideLiteralInstruction && insn.wideLiteral == 0x154L) ||
                         (insn is NarrowLiteralInstruction && insn.narrowLiteral == 0x154)
                 } == true
-        }
+        } ?: error("AutoPip: nie znaleziono playerReadyMethod w $playerViewType")
 
-        // Metoda chowania odtwarzacza (dawne Lqc1;->l()V) — jedyna ()V czyszcząca Handlera
-        val hideMethod = controllerClass.methods.first { method ->
+        val hideMethod = controllerClass.methods.firstOrNull { method ->
             method.returnType == "V" &&
                 method.parameterTypes.isEmpty() &&
                 method.implementation?.instructions?.any { insn ->
                     insn.opcode == Opcode.INVOKE_VIRTUAL &&
                         ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.name == "removeCallbacksAndMessages"
                 } == true
-        }
+        } ?: error("AutoPip: nie znaleziono hideMethod w $controllerType")
 
         shouldAttemptMethod.addInstructions(
             0,
