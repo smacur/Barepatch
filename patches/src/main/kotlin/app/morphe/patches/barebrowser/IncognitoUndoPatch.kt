@@ -162,8 +162,13 @@ val incognitoUndoPatch = bytecodePatch(
 
         val undoObserverClass = UndoBarPendingClosureFingerprint.classDef
         val undoObserverType = undoObserverClass.type
-        val observerInterfaceType = undoObserverClass.interfaces.firstOrNull()
-            ?: error("IncognitoUndo: brak interfejsu TabModelObserver na $undoObserverType")
+        val candidateObserverTypes = buildSet {
+            addAll(undoObserverClass.interfaces)
+            undoObserverClass.superclass?.let { add(it) }
+        }
+        if (candidateObserverTypes.isEmpty()) {
+            error("IncognitoUndo: brak interfejsu TabModelObserver na $undoObserverType")
+        }
 
         val pendingClosureMethod = UndoBarPendingClosureFingerprint.method
         val pendingInstructions = pendingClosureMethod.instructions.toList()
@@ -199,35 +204,37 @@ val incognitoUndoPatch = bytecodePatch(
         val controllerObserverField = undoControllerClass.fields.firstOrNull { it.type == undoObserverType }
             ?: error("IncognitoUndo: nie znaleziono pola $undoObserverType w $undoControllerType")
 
-        // Wykryj TabModel.addObserver(TabModelObserver) z onNativeLibraryReady lub z UndoBarController.initialize()
-        val addObserverMethodName = selectorInitMethod.instructions
-            .filter { it.opcode == Opcode.INVOKE_INTERFACE }
-            .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-            .firstOrNull { ref ->
-                ref.definingClass == "Lorg/chromium/chrome/browser/tabmodel/TabModel;" &&
-                    ref.returnType == "V" &&
-                    ref.parameterTypes.size == 1 &&
-                    ref.parameterTypes[0].toString() == observerInterfaceType
-            }?.name
+        fun findAddObserverRef(insns: Iterable<com.android.tools.smali.dexlib2.iface.instruction.Instruction>): MethodReference? =
+            insns.filter { it.opcode == Opcode.INVOKE_INTERFACE || it.opcode == Opcode.INVOKE_INTERFACE_RANGE }
+                .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
+                .firstOrNull { ref ->
+                    ref.definingClass == "Lorg/chromium/chrome/browser/tabmodel/TabModel;" &&
+                        ref.returnType == "V" &&
+                        ref.parameterTypes.size == 1 &&
+                        ref.parameterTypes[0].toString() in candidateObserverTypes
+                }
+
+        // Wykryj TabModel.addObserver(TabModelObserver)
+        val addObserverRef = findAddObserverRef(selectorInitMethod.instructions)
             ?: undoControllerClass.methods.firstNotNullOfOrNull { method ->
                 val insns = method.implementation?.instructions?.toList() ?: return@firstNotNullOfOrNull null
-                val callsGetModel = insns.any { insn ->
-                    insn.opcode == Opcode.INVOKE_VIRTUAL &&
-                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
-                            it.definingClass == selectorBaseType && it.name == getModelMethodName
-                        } == true
+                val getsTabModel = insns.any { insn ->
+                    (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_INTERFACE) &&
+                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.returnType ==
+                        "Lorg/chromium/chrome/browser/tabmodel/TabModel;"
                 }
-                if (!callsGetModel) return@firstNotNullOfOrNull null
-                insns.filter { it.opcode == Opcode.INVOKE_INTERFACE }
-                    .mapNotNull { (it as? ReferenceInstruction)?.reference as? MethodReference }
-                    .firstOrNull { ref ->
-                        ref.definingClass == "Lorg/chromium/chrome/browser/tabmodel/TabModel;" &&
-                            ref.returnType == "V" &&
-                            ref.parameterTypes.size == 1 &&
-                            ref.parameterTypes[0].toString() == observerInterfaceType
-                    }?.name
+                if (!getsTabModel) return@firstNotNullOfOrNull null
+                findAddObserverRef(insns)
             }
-            ?: error("IncognitoUndo: nie znaleziono addObserver($observerInterfaceType) na TabModel")
+            ?: undoControllerClass.methods
+                .filterNot { it.name.contains("destroy", ignoreCase = true) }
+                .firstNotNullOfOrNull { method ->
+                    method.implementation?.instructions?.let { findAddObserverRef(it) }
+                }
+            ?: error("IncognitoUndo: nie znaleziono addObserver($candidateObserverTypes) na TabModel")
+
+        val addObserverMethodName = addObserverRef.name
+        val observerInterfaceType = addObserverRef.parameterTypes[0].toString()
 
         // 5. Podepnij obserwator UndoBar do obu modeli (Regular + Incognito)
         val attachHelper = ImmutableMethod(
