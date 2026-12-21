@@ -1,3 +1,9 @@
+## [1.0.13](https://github.com/smacur/Barepatch/compare/v1.0.12...v1.0.13) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Enhance CustomNewTabPatch with new fingerprints ([b80fefb](https://github.com/smacur/Barepatch/commit/b80fefb49aa58fd095fa5a961f1cca5c01454538))
+
 ## [1.0.12](https://github.com/smacur/Barepatch/compare/v1.0.11...v1.0.12) (2026-12-21)
 
 ### 🐛 Bug Fixes
