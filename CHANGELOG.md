@@ -1,3 +1,9 @@
+## [1.0.18](https://github.com/smacur/Barepatch/compare/v1.0.17...v1.0.18) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Implement patch to hide fullscreen notifications ([d37de9b](https://github.com/smacur/Barepatch/commit/d37de9b956ddb6e3c615447727be1bb77b261951))
+
 ## [1.0.17](https://github.com/smacur/Barepatch/compare/v1.0.16...v1.0.17) (2026-12-21)
 
 ### 🐛 Bug Fixes
