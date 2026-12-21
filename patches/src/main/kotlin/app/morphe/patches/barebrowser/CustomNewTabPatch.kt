@@ -28,6 +28,17 @@ internal object HomepageManagerResolveFingerprint : Fingerprint(
     strings = listOf("Chrome.Homepage.UseDefaultUri", "Chrome.Homepage.CustomUri"),
 )
 
+internal object LoadUrlParamsResolveFingerprint : Fingerprint(
+    definingClass = "Lorg/chromium/content_public/browser/LoadUrlParams;",
+    strings = listOf("url"),
+)
+
+internal object GurlResolveFingerprint : Fingerprint(
+    definingClass = "Lorg/chromium/url/GURL;",
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+)
+
 @Suppress("unused")
 val customNewTabPatch = bytecodePatch(
     name = "Custom New Tab URL from Homepage",
@@ -38,10 +49,38 @@ val customNewTabPatch = bytecodePatch(
         val tabCreatorClass = CreateNewTabFingerprint.classDef
         val tabCreatorType = tabCreatorClass.type
 
-        // Jeśli w Twoim APK R8 zmieniło nazwę singletona strony głównej, od razu zorientujesz się z logu
-        // zamiast cicho psuć otwieranie kart.
-        val homepageClass = runCatching { HomepageManagerResolveFingerprint.classDef }.getOrNull()
-        val homepageType = homepageClass?.type ?: "Lr67;"
+        val homepageClass = HomepageManagerResolveFingerprint.classDef
+        val homepageType = homepageClass.type
+
+        val getInstanceMethod = homepageClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType == homepageType
+        } ?: error("CustomNewTab: nie znaleziono getInstance() w $homepageType")
+
+        val isEnabledMethod = homepageClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType == "Z"
+        } ?: error("CustomNewTab: nie znaleziono metody ()Z w $homepageType")
+
+        val getHomepageGurlMethod = homepageClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.parameterTypes.isEmpty() &&
+                method.returnType == "Lorg/chromium/url/GURL;"
+        } ?: error("CustomNewTab: nie znaleziono metody ()Lorg/chromium/url/GURL; w $homepageType")
+
+        val loadUrlParamsClass = runCatching { LoadUrlParamsResolveFingerprint.classDef }.getOrNull()
+        val urlFieldName = loadUrlParamsClass?.fields
+            ?.firstOrNull { it.type == "Ljava/lang/String;" && (it.accessFlags and AccessFlags.STATIC.value) == 0 }
+            ?.name
+            ?: "a"
+
+        val gurlClass = runCatching { GurlResolveFingerprint.classDef }.getOrNull()
+        val gurlSpecFieldName = gurlClass?.fields
+            ?.firstOrNull { it.type == "Ljava/lang/String;" && (it.accessFlags and AccessFlags.STATIC.value) == 0 }
+            ?.name
+            ?: "a"
 
         val overrideHelper = ImmutableMethod(
             tabCreatorType,
@@ -64,7 +103,7 @@ val customNewTabPatch = bytecodePatch(
             0,
             """
                 if-eqz p0, :end
-                iget-object v0, p0, Lorg/chromium/content_public/browser/LoadUrlParams;->a:Ljava/lang/String;
+                iget-object v0, p0, Lorg/chromium/content_public/browser/LoadUrlParams;->$urlFieldName:Ljava/lang/String;
                 if-eqz v0, :end
                 const-string v1, "chrome-native://newtab"
                 invoke-virtual { v0, v1 }, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
@@ -75,21 +114,21 @@ val customNewTabPatch = bytecodePatch(
                 move-result v1
                 if-eqz v1, :end
                 :do_override
-                invoke-static {}, $homepageType->d()$homepageType
+                invoke-static {}, $homepageType->${getInstanceMethod.name}()$homepageType
                 move-result-object v0
                 if-eqz v0, :end
-                invoke-virtual { v0 }, $homepageType->k()Z
+                invoke-virtual { v0 }, $homepageType->${isEnabledMethod.name}()Z
                 move-result v1
                 if-eqz v1, :end
-                invoke-virtual { v0 }, $homepageType->f()Lorg/chromium/url/GURL;
+                invoke-virtual { v0 }, $homepageType->${getHomepageGurlMethod.name}()Lorg/chromium/url/GURL;
                 move-result-object v0
                 if-eqz v0, :end
-                iget-object v0, v0, Lorg/chromium/url/GURL;->a:Ljava/lang/String;
+                iget-object v0, v0, Lorg/chromium/url/GURL;->$gurlSpecFieldName:Ljava/lang/String;
                 if-eqz v0, :end
                 invoke-virtual { v0 }, Ljava/lang/String;->isEmpty()Z
                 move-result v1
                 if-nez v1, :end
-                iput-object v0, p0, Lorg/chromium/content_public/browser/LoadUrlParams;->a:Ljava/lang/String;
+                iput-object v0, p0, Lorg/chromium/content_public/browser/LoadUrlParams;->$urlFieldName:Ljava/lang/String;
                 :end
                 return-void
             """.trimIndent(),
