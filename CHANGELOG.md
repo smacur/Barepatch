@@ -1,3 +1,10 @@
+## [1.0.9-dev.1](https://github.com/smacur/Barepatch/compare/v1.0.8...v1.0.9-dev.1) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Implement auto-fullscreen on landscape for video playback ([957c8af](https://github.com/smacur/Barepatch/commit/957c8af497406dce215e05f99f0315fceaf75433))
+* Refactor AutoFullscreenLandscapePatch for better handling ([1ebb37a](https://github.com/smacur/Barepatch/commit/1ebb37abb1c17e4e1fdd937aad22a3b8bd3e7556))
+
 ## [1.0.8](https://github.com/smacur/Barepatch/compare/v1.0.7...v1.0.8) (2026-12-21)
 
 ### 🐛 Bug Fixes
