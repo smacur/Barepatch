@@ -1,3 +1,9 @@
+## [1.0.21](https://github.com/smacur/Barepatch/compare/v1.0.20...v1.0.21) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Enhance Incognito tab undo functionality ([a5646b1](https://github.com/smacur/Barepatch/commit/a5646b1747be07686bbbe656e77f8c5cec2acdb8))
+
 ## [1.0.20](https://github.com/smacur/Barepatch/compare/v1.0.19...v1.0.20) (2026-12-21)
 
 ### 🐛 Bug Fixes
