@@ -114,16 +114,10 @@ val playerCastButtonPatch = bytecodePatch(
                 } == true
         }
 
-        val initMethod = playerClass.methods.firstOrNull { it.name == "<init>" }
-            ?: error("PlayerCastButton: nie znaleziono <init> w $playerType")
-
-        val topBarFieldName = initMethod.instructions
-            .filter { it.opcode == Opcode.IPUT_OBJECT }
-            .mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
-            .firstOrNull { it.definingClass == playerType && it.type == "Landroid/widget/LinearLayout;" }
-            ?.name
-            ?: playerClass.fields.firstOrNull { it.type == "Landroid/widget/LinearLayout;" }?.name
-            ?: error("PlayerCastButton: nie znaleziono pola LinearLayout w $playerType")
+        val topBarFieldName = playerClass.fields.firstOrNull {
+            (it.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                it.type == "Landroid/widget/LinearLayout;"
+        }?.name ?: error("PlayerCastButton: nie znaleziono pola LinearLayout w $playerType")
 
         val castJs =
             "const g=(w)=>{try{if(w&&w.cast&&w.cast.framework&&w.cast.framework.CastContext){" +
@@ -287,15 +281,36 @@ val playerCastButtonPatch = bytecodePatch(
         playerClass.methods.add(onResultMethod)
         playerClass.methods.add(addCastButtonMethod)
 
-        val returnVoidIndex = initMethod.instructions
-            .indexOfFirst { it.opcode == Opcode.RETURN_VOID }
-            .takeIf { it != -1 } ?: (initMethod.instructions.count() - 1)
+        val existingAttach = playerClass.methods.firstOrNull {
+            it.name == "onAttachedToWindow" && it.parameterTypes.isEmpty() && it.returnType == "V"
+        }
 
-        initMethod.addInstructions(
-            returnVoidIndex,
-            """
-                invoke-static/range { p0 .. p0 }, $playerType->addCastButton($playerType)V
-            """.trimIndent(),
-        )
+        if (existingAttach != null) {
+            existingAttach.addInstructions(
+                0,
+                "invoke-static/range { p0 .. p0 }, $playerType->addCastButton($playerType)V",
+            )
+        } else {
+            val superType = playerClass.superclass ?: "Landroid/view/View;"
+            val onAttachMethod = ImmutableMethod(
+                playerType,
+                "onAttachedToWindow",
+                emptyList(),
+                "V",
+                AccessFlags.PUBLIC.value,
+                null,
+                null,
+                ImmutableMethodImplementation(2, emptyList(), null, null),
+            ).toMutable()
+            onAttachMethod.addInstructions(
+                0,
+                """
+                    invoke-super { p0 }, $superType->onAttachedToWindow()V
+                    invoke-static { p0 }, $playerType->addCastButton($playerType)V
+                    return-void
+                """.trimIndent(),
+            )
+            playerClass.methods.add(onAttachMethod)
+        }
     }
 }
