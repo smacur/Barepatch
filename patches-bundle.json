@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-21T12:24:29",
-  "description": "## [1.0.18](https://github.com/smacur/Barepatch/compare/v1.0.17...v1.0.18) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Implement patch to hide fullscreen notifications ([d37de9b](https://github.com/smacur/Barepatch/commit/d37de9b956ddb6e3c615447727be1bb77b261951))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.18/patches-1.0.18.mpp",
+  "created_at": "2026-12-21T12:29:58",
+  "description": "## [1.0.19](https://github.com/smacur/Barepatch/compare/v1.0.18...v1.0.19) (2026-12-21)\n\n### 🐛 Bug Fixes\n\n* Refactor fullscreen notification check logic ([13f3b8c](https://github.com/smacur/Barepatch/commit/13f3b8c7fd6ad93840f95fa3cb39c51a60fa0106))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.19/patches-1.0.19.mpp",
   "signature_download_url": "",
-  "version": "1.0.18"
+  "version": "1.0.19"
 }

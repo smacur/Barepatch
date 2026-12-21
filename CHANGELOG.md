@@ -1,3 +1,9 @@
+## [1.0.19](https://github.com/smacur/Barepatch/compare/v1.0.18...v1.0.19) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Refactor fullscreen notification check logic ([13f3b8c](https://github.com/smacur/Barepatch/commit/13f3b8c7fd6ad93840f95fa3cb39c51a60fa0106))
+
 ## [1.0.18](https://github.com/smacur/Barepatch/compare/v1.0.17...v1.0.18) (2026-12-21)
 
 ### 🐛 Bug Fixes
