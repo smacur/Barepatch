@@ -1,3 +1,9 @@
+## [1.0.31](https://github.com/smacur/Barepatch/compare/v1.0.30...v1.0.31) (2026-12-21)
+
+### 🐛 Bug Fixes
+
+* Enhance PlayerCastButtonPatch for casting support ([35fee18](https://github.com/smacur/Barepatch/commit/35fee182688e05280d2c46cbad1a1ccd99f2e616))
+
 ## [1.0.30](https://github.com/smacur/Barepatch/compare/v1.0.29...v1.0.30) (2026-12-21)
 
 ### 🐛 Bug Fixes
