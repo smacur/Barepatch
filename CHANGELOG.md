@@ -1,3 +1,10 @@
+## [1.0.36](https://github.com/smacur/Barepatch/compare/v1.0.35...v1.0.36) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* formatting issue in AutoFullscreenLandscapePatch.kt ([4141563](https://github.com/smacur/Barepatch/commit/4141563cb67ef4b25639e69c8af678d2bad8eb14))
+* Refactor AutoFullscreenLandscapePatch with new logic ([da8eacd](https://github.com/smacur/Barepatch/commit/da8eacdab68dba50a6c6ddcece4e90133d393f7c))
+
 ## [1.0.35](https://github.com/smacur/Barepatch/compare/v1.0.34...v1.0.35) (2026-12-22)
 
 ### 🐛 Bug Fixes
