@@ -292,3 +292,5 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 "let bpArea=0;try{const x=bp.area(v);if(Number.isFinite(x))bpArea=x;}catch(e){}" +
                 "let s=Math.min(Math.max(visArea,bpArea,rawArea*0.01),5e6)+1;" +
                 "if(v.readyState>=2)s+=
+
+        
