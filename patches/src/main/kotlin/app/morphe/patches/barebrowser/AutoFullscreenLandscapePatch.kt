@@ -476,3 +476,4 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         }
     }
 }
+
