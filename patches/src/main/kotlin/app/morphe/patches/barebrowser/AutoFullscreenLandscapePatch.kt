@@ -9,11 +9,8 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
@@ -41,12 +38,6 @@ internal object AutoFsControllerResolveFingerprint : Fingerprint(
     strings = listOf(
         "const v=bp.v;if(!v)return null;const st=v.style;st.setProperty('transition','scale %dms ease-out, translate %dms ease-out','important');if(%f<=1.001&&Math.abs(%f)<0.5&&Math.abs(%f)<0.5){st.setProperty('scale','1','important');bp.move(st,0,0,1);}else{st.setProperty('scale','%f','important');bp.move(st,%f,%f,%f);}return true;",
     ),
-)
-
-internal object AutoFsPlayerViewResolveFingerprint : Fingerprint(
-    returnType = "Ljava/lang/String;",
-    parameters = listOf("D"),
-    strings = listOf("%d:%02d:%02d", "%d:%02d"),
 )
 
 private fun hasExactParams(method: Method, vararg expected: String): Boolean {
@@ -96,15 +87,6 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         val controllerType = controllerClass.type
         val transformMethod = AutoFsControllerResolveFingerprint.method
 
-        val weakMapField = controllerClass.fields.firstOrNull {
-            it.type == "Ljava/util/WeakHashMap;" &&
-                (it.accessFlags and AccessFlags.STATIC.value) != 0
-        } ?: error("AutoFs: nie znaleziono statycznego weakMapField w $controllerType")
-
-        val playerViewType = AutoFsPlayerViewResolveFingerprint.classDef.type
-        val playerViewField = controllerClass.fields.firstOrNull { it.type == playerViewType }
-            ?: error("AutoFs: nie znaleziono playerViewField ($playerViewType) w $controllerType")
-
         val probeMethod = controllerClass.methods.firstOrNull { method ->
             (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
                 hasExactParams(method, "Ljava/lang/String;", "Z") &&
@@ -146,54 +128,6 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         val resolvedWrapJsRef = wrapJsRef
             ?: error("AutoFs: nie znaleziono wrapJsRef w $controllerType->${transformMethod.name}")
         val scriptsType = resolvedWrapJsRef.definingClass
-
-        var scriptsFsFieldName = "c"
-        for (method in controllerClass.methods) {
-            val insns = method.implementation?.instructions?.toList() ?: continue
-            val regToScriptField = mutableMapOf<Int, String>()
-            val regToInt = mutableMapOf<Int, Int>()
-            for (insn in insns) {
-                if (insn.opcode == Opcode.SGET_OBJECT) {
-                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference
-                    val dest = (insn as? OneRegisterInstruction)?.registerA
-                    if (dest != null) {
-                        if (ref != null && ref.definingClass == scriptsType && ref.type == "Ljava/lang/String;") {
-                            regToScriptField[dest] = ref.name
-                        } else {
-                            regToScriptField.remove(dest)
-                        }
-                        regToInt.remove(dest)
-                    }
-                } else if (insn is NarrowLiteralInstruction && insn is OneRegisterInstruction) {
-                    regToInt[insn.registerA] = insn.narrowLiteral
-                    regToScriptField.remove(insn.registerA)
-                } else if (insn.opcode == Opcode.INVOKE_STATIC || insn.opcode == Opcode.INVOKE_STATIC_RANGE) {
-                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                    if (ref != null &&
-                        ref.definingClass == bridgeType &&
-                        ref.name == bridgeEvalFrameMethod.name
-                    ) {
-                        val jsReg = when (insn) {
-                            is FiveRegisterInstruction -> insn.registerE
-                            is RegisterRangeInstruction -> insn.startRegister + 2
-                            else -> -1
-                        }
-                        val gestureReg = when (insn) {
-                            is FiveRegisterInstruction -> insn.registerF
-                            is RegisterRangeInstruction -> insn.startRegister + 3
-                            else -> -1
-                        }
-                        val foundField = regToScriptField[jsReg]
-                        if (foundField != null && regToInt[gestureReg] == 1) {
-                            scriptsFsFieldName = foundField
-                        }
-                    }
-                } else if (insn.opcode.setsRegister() && insn is OneRegisterInstruction) {
-                    regToScriptField.remove(insn.registerA)
-                    regToInt.remove(insn.registerA)
-                }
-            }
-        }
 
         var noopCallbackCtor: MethodReference? = null
         for (insn in transformMethod.instructions) {
@@ -267,18 +201,86 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             ?: error("AutoFs: nie znaleziono getActivityTab() w ${activityClass.type}")
 
         val probePlayingJs =
-            "const vids=bp.all(document,[]);" +
+            "if(document.fullscreenElement||document.webkitFullscreenElement)return null;" +
+                "const seen=new Set(),all=[];" +
+                "const add=v=>{if(v&&v.tagName==='VIDEO'&&!seen.has(v)){seen.add(v);all.push(v);}};" +
+                "try{for(const v of bp.all(document,[]))add(v);}catch(e){}" +
+                "const walk=r=>{" +
+                "if(!r)return;" +
+                "try{for(const v of r.querySelectorAll('video'))add(v);}catch(e){}" +
+                "try{for(const el of r.querySelectorAll('*')){" +
+                "if(el.shadowRoot)walk(el.shadowRoot);" +
+                "if(el.tagName==='IFRAME'){try{if(el.contentDocument)walk(el.contentDocument);}catch(e){}}" +
+                "}}catch(e){}" +
+                "};" +
+                "walk(document);" +
                 "let best=null,score=-1;" +
-                "for(const v of vids){" +
+                "for(const v of all){" +
                 "if(v.paused||v.ended)continue;" +
-                "const s=bp.area(v)+1;" +
+                "const doc=v.ownerDocument||document;" +
+                "if(doc.fullscreenElement||doc.webkitFullscreenElement)return null;" +
+                "const win=doc.defaultView||window;" +
+                "let st=null;try{st=win.getComputedStyle(v);}catch(e){}" +
+                "if(st&&(st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity)===0))continue;" +
+                "const r=v.getBoundingClientRect();" +
+                "const vw=win.innerWidth||1,vh=win.innerHeight||1;" +
+                "const visArea=Math.max(0,Math.min(r.right,vw)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));" +
+                "const rawArea=(r.width*r.height)||((v.videoWidth||0)*(v.videoHeight||0))||0;" +
+                "let bpArea=0;try{const x=bp.area(v);if(Number.isFinite(x))bpArea=x;}catch(e){}" +
+                "let s=Math.min(Math.max(visArea,bpArea,rawArea*0.01),5e6)+1;" +
+                "if(v.readyState>=2)s+=1e6;" +
+                "if(!v.muted&&v.volume>0)s+=1e7;" +
                 "if(s>score){score=s;best=v;}" +
                 "}" +
                 "if(!best)return null;" +
                 "bp.v=best;" +
-                "const i=bp.info(best);" +
-                "i.k='video';i.playing=true;i.a=score;" +
+                "let i=null;try{i=bp.info(best);}catch(e){}" +
+                "if(!i||typeof i!=='object')i={};" +
+                "i.k='video';i.playing=true;i.a=Math.round(score);" +
                 "return i;"
+
+        val enterFsJs =
+            "let v=bp.v;" +
+                "if(!v||!v.isConnected||v.paused||v.ended){" +
+                "const seen=new Set(),all=[];" +
+                "const add=x=>{if(x&&x.tagName==='VIDEO'&&!seen.has(x)){seen.add(x);all.push(x);}};" +
+                "try{for(const x of bp.all(document,[]))add(x);}catch(e){}" +
+                "const walk=r=>{" +
+                "if(!r)return;" +
+                "try{for(const x of r.querySelectorAll('video'))add(x);}catch(e){}" +
+                "try{for(const el of r.querySelectorAll('*')){" +
+                "if(el.shadowRoot)walk(el.shadowRoot);" +
+                "if(el.tagName==='IFRAME'){try{if(el.contentDocument)walk(el.contentDocument);}catch(e){}}" +
+                "}}catch(e){}" +
+                "};" +
+                "walk(document);" +
+                "let best=null,score=-1;" +
+                "for(const x of all){" +
+                "if(x.paused||x.ended)continue;" +
+                "let s=1;try{const a=bp.area(x);if(Number.isFinite(a))s+=Math.min(a,5e6);}catch(e){}" +
+                "if(x.readyState>=2)s+=1e6;" +
+                "if(!x.muted&&x.volume>0)s+=1e7;" +
+                "if(s>score){score=s;best=x;}" +
+                "}" +
+                "v=best;" +
+                "}" +
+                "if(!v)return null;" +
+                "bp.v=v;" +
+                "const doc=v.ownerDocument||document;" +
+                "if(doc.fullscreenElement||doc.webkitFullscreenElement)return true;" +
+                "const tryEl=el=>{" +
+                "if(!el)return Promise.reject();" +
+                "const fn=el.requestFullscreen||el.webkitRequestFullscreen;" +
+                "if(!fn)return Promise.reject();" +
+                "try{const p=fn.call(el);return p&&typeof p.then==='function'?p:Promise.resolve();}catch(e){return Promise.reject(e);}" +
+                "};" +
+                "const fallback=()=>{" +
+                "try{if(typeof v.webkitEnterFullscreen==='function'){v.webkitEnterFullscreen();return;}}catch(e){}" +
+                "const c=(v.closest&&v.closest('#movie_player,.html5-video-player,.video-js,.jwplayer,.plyr,[class*=player],[id*=player]'))||v.parentElement;" +
+                "if(c&&c!==v)tryEl(c).catch(()=>{});" +
+                "};" +
+                "tryEl(v).catch(fallback);" +
+                "return true;"
 
         bridgeClass.fields.add(
             ImmutableField(
@@ -296,6 +298,17 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 bridgeType,
                 "autoFsWc",
                 "Lorg/chromium/content_public/browser/WebContents;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                null,
+            ).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(
+                bridgeType,
+                "autoFsTriggeredInLandscape",
+                "Z",
                 AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
                 null,
                 null,
@@ -335,15 +348,24 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 const/4 v1, 0x1
                 invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
                 move-result-object v1
+                if-nez v1, :have_probe
+                const/4 v1, 0x0
+                invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
+                move-result-object v1
                 if-eqz v1, :end_cb
+                :have_probe
                 iget-object v2, v1, $probeResultType->$probeJsonFieldName:Lorg/json/JSONObject;
                 if-eqz v2, :end_cb
                 const-string v3, "playing"
                 invoke-virtual { v2, v3 }, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;)Z
                 move-result v2
                 if-eqz v2, :end_cb
+                const/4 v5, 0x1
+                sput-boolean v5, $bridgeType->autoFsTriggeredInLandscape:Z
                 iget v1, v1, $probeResultType->$probeIntFieldName:I
-                sget-object v2, $scriptsType->$scriptsFsFieldName:Ljava/lang/String;
+                const-string v2, "$enterFsJs"
+                invoke-static { v2 }, $scriptsType->${resolvedWrapJsRef.name}(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v2
                 const/4 v3, 0x1
                 $createCallbackV4
                 invoke-static { v0, v1, v2, v3, v4 }, $bridgeType->${bridgeEvalFrameMethod.name}(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
@@ -364,7 +386,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         val helperMethod = ImmutableMethod(
             activityClass.type,
             "autoFullscreenOnLandscape",
-            listOf(ImmutableMethodParameter("Landroid/content/res/Configuration;", null, "config")),
+            emptyList(),
             "V",
             AccessFlags.PRIVATE.value,
             null,
@@ -375,24 +397,27 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         helperMethod.addInstructions(
             0,
             """
-                if-eqz p1, :end_auto_fs
-                iget v0, p1, Landroid/content/res/Configuration;->orientation:I
+                invoke-virtual { p0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+                move-result-object v0
+                if-eqz v0, :end_auto_fs
+                invoke-virtual { v0 }, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+                move-result-object v0
+                if-eqz v0, :end_auto_fs
+                iget v0, v0, Landroid/content/res/Configuration;->orientation:I
                 const/4 v1, 0x2
-                if-ne v0, v1, :end_auto_fs
+                if-eq v0, v1, :is_landscape
+                const/4 v0, 0x0
+                sput-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
+                goto :end_auto_fs
+                :is_landscape
+                sget-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
+                if-nez v0, :end_auto_fs
                 invoke-virtual { p0 }, Landroid/app/Activity;->isInPictureInPictureMode()Z
                 move-result v0
                 if-nez v0, :end_auto_fs
                 invoke-virtual { p0 }, Landroid/app/Activity;->isInMultiWindowMode()Z
                 move-result v0
                 if-nez v0, :end_auto_fs
-                sget-object v0, $controllerType->${weakMapField.name}:Ljava/util/WeakHashMap;
-                invoke-virtual { v0, p0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object v0
-                check-cast v0, $controllerType
-                if-eqz v0, :check_tab
-                iget-object v0, v0, $controllerType->${playerViewField.name}:$playerViewType
-                if-nez v0, :end_auto_fs
-                :check_tab
                 invoke-virtual { p0 }, ${getActivityTabRef.definingClass}->${getActivityTabRef.name}()Lorg/chromium/chrome/browser/tab/Tab;
                 move-result-object v0
                 if-eqz v0, :end_auto_fs
@@ -419,11 +444,35 @@ val autoFullscreenLandscapePatch = bytecodePatch(
 
         activityClass.methods.add(helperMethod)
 
-        ChromeTabbedOnConfigChangedFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-direct/range { p0 .. p1 }, ${activityClass.type}->autoFullscreenOnLandscape(Landroid/content/res/Configuration;)V
-            """.trimIndent(),
-        )
+        val configMethod = ChromeTabbedOnConfigChangedFingerprint.method
+        val configImpl = configMethod.implementation
+            ?: error("AutoFs: brak implementacji w ${activityClass.type}->${configMethod.name}")
+        val p0Reg = configImpl.registerCount - 2
+        val p0Written = configImpl.instructions.any { insn ->
+            insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == p0Reg
+        }
+        val returnIndices = configMethod.instructions
+            .withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_VOID }
+            .map { it.index }
+            .asReversed()
+
+        if (!p0Written && returnIndices.isNotEmpty()) {
+            for (index in returnIndices) {
+                configMethod.addInstructions(
+                    index,
+                    """
+                        invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
+                    """.trimIndent(),
+                )
+            }
+        } else {
+            configMethod.addInstructions(
+                0,
+                """
+                    invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
+                """.trimIndent(),
+            )
+        }
     }
 }
