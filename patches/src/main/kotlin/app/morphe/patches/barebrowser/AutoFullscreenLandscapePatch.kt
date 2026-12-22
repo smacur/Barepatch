@@ -43,6 +43,13 @@ internal object AutoFsControllerResolveFingerprint : Fingerprint(
     ),
 )
 
+internal object WebContentsExitFullscreenFingerprint : Fingerprint(
+    definingClass = "Lorg/chromium/content/browser/webcontents/WebContentsImpl;",
+    name = "exitFullscreen",
+    returnType = "V",
+    parameters = emptyList(),
+)
+
 private fun hasExactParams(method: Method, vararg expected: String): Boolean {
     if (method.parameterTypes.size != expected.size) return false
     for (i in expected.indices) {
@@ -333,6 +340,61 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 null,
             ).toMutable(),
         )
+        bridgeClass.fields.add(
+            ImmutableField(
+                bridgeType,
+                "lastPortraitRotateMs",
+                "J",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                null,
+            ).toMutable(),
+        )
+
+        val shouldBlockExitMethod = ImmutableMethod(
+            bridgeType,
+            "shouldBlockExitFs",
+            emptyList(),
+            "Z",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(6, emptyList(), null, null),
+        ).toMutable()
+
+        shouldBlockExitMethod.addInstructions(
+            0,
+            """
+                sget-wide v0, $bridgeType->lastPortraitRotateMs:J
+                const-wide/16 v2, 0x0
+                cmp-long v4, v0, v2
+                if-lez v4, :allow_exit
+                invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+                move-result-wide v2
+                sub-long/2addr v2, v0
+                const-wide/16 v0, 0x5dc
+                cmp-long v4, v2, v0
+                if-gez v4, :allow_exit
+                const/4 v0, 0x1
+                return v0
+                :allow_exit
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+        )
+        bridgeClass.methods.add(shouldBlockExitMethod)
+
+        WebContentsExitFullscreenFingerprint.methodOrNull?.addInstructions(
+            0,
+            """
+                invoke-static {}, $bridgeType->shouldBlockExitFs()Z
+                move-result v0
+                if-eqz v0, :allow_exit_fs
+                return-void
+                :allow_exit_fs
+            """.trimIndent(),
+        )
 
         val callbackHelperMethod = ImmutableMethod(
             bridgeType,
@@ -422,6 +484,9 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 iget v0, v0, Landroid/content/res/Configuration;->orientation:I
                 const/4 v1, 0x2
                 if-eq v0, v1, :is_landscape
+                invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+                move-result-wide v0
+                sput-wide v0, $bridgeType->lastPortraitRotateMs:J
                 const/4 v0, 0x0
                 sput-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
                 goto :end_auto_fs
