@@ -132,7 +132,6 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             ?: error("AutoFs: nie znaleziono wrapJsRef w $controllerType->${transformMethod.name}")
         val scriptsType = resolvedWrapJsRef.definingClass
 
-        // Preferujemy pole ze skryptem używane w metodzie obsługującej probeResultType (odpowiednik Le81->c)
         var scriptsFsFieldName: String? = null
         var fallbackFsFieldName: String? = null
         for (method in controllerClass.methods) {
@@ -267,30 +266,229 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         val getActivityTabRef = tabGetterCounts.maxByOrNull { it.value }?.key
             ?: error("AutoFs: nie znaleziono getActivityTab() w ${activityClass.type}")
 
-        val probePlayingJs =
-            "if(document.fullscreenElement||document.webkitFullscreenElement)return null;" +
-                "const seen=new Set(),all=[];" +
-                "const add=v=>{if(v&&v.tagName==='VIDEO'&&!seen.has(v)){seen.add(v);all.push(v);}};" +
-                "try{for(const v of bp.all(document,[]))add(v);}catch(e){}" +
-                "const walk=r=>{" +
-                "if(!r)return;" +
-                "try{for(const v of r.querySelectorAll('video'))add(v);}catch(e){}" +
-                "try{for(const el of r.querySelectorAll('*')){" +
-                "if(el.shadowRoot)walk(el.shadowRoot);" +
-                "}}catch(e){}" +
-                "};" +
-                "walk(document);" +
-                "let best=null,score=-1;" +
-                "for(const v of all){" +
-                "if(v.paused||v.ended)continue;" +
-                "let st=null;try{st=window.getComputedStyle(v);}catch(e){}" +
-                "if(st&&(st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity)===0))continue;" +
-                "const r=v.getBoundingClientRect();" +
-                "const vw=window.innerWidth||1,vh=window.innerHeight||1;" +
-                "const visArea=Math.max(0,Math.min(r.right,vw)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));" +
-                "const rawArea=(r.width*r.height)||((v.videoWidth||0)*(v.videoHeight||0))||0;" +
-                "let bpArea=0;try{const x=bp.area(v);if(Number.isFinite(x))bpArea=x;}catch(e){}" +
-                "let s=Math.min(Math.max(visArea,bpArea,rawArea*0.01),5e6)+1;" +
-                "if(v.readyState>=2)s+=
+        val probePlayingJs = """
+            if(document.fullscreenElement||document.webkitFullscreenElement)return null;
+            const seen=new Set(),all=[];
+            const add=v=>{if(v&&v.tagName==='VIDEO'&&!seen.has(v)){seen.add(v);all.push(v);}};
+            try{for(const v of bp.all(document,[]))add(v);}catch(e){}
+            const walk=r=>{
+            if(!r)return;
+            try{for(const v of r.querySelectorAll('video'))add(v);}catch(e){}
+            try{for(const el of r.querySelectorAll('*')){if(el.shadowRoot)walk(el.shadowRoot);}}catch(e){}
+            };
+            walk(document);
+            let best=null,score=-1;
+            for(const v of all){
+            if(v.paused||v.ended)continue;
+            let st=null;try{st=window.getComputedStyle(v);}catch(e){}
+            if(st&&(st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity)===0))continue;
+            const r=v.getBoundingClientRect();
+            const vw=window.innerWidth||1,vh=window.innerHeight||1;
+            const visArea=Math.max(0,Math.min(r.right,vw)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
+            const rawArea=(r.width*r.height)||((v.videoWidth||0)*(v.videoHeight||0))||0;
+            let bpArea=0;try{const x=bp.area(v);if(Number.isFinite(x))bpArea=x;}catch(e){}
+            let s=Math.min(Math.max(visArea,bpArea,rawArea*0.01),5e6)+1;
+            if(v.readyState>=2)s+=1e6;
+            if(!v.muted&&v.volume>0)s+=1e7;
+            if(s>score){score=s;best=v;}
+            }
+            if(!best)return null;
+            bp.v=best;
+            let i=null;try{i=bp.info(best);}catch(e){}
+            if(!i||typeof i!=='object')i={};
+            i.k='video';i.playing=true;i.a=Math.round(score);
+            return i;
+        """.lines().joinToString("") { it.trim() }
 
-        
+        bridgeClass.fields.add(
+            ImmutableField(
+                bridgeType,
+                "autoFsCb",
+                "Lorg/chromium/base/Callback;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                null,
+            ).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(
+                bridgeType,
+                "autoFsWc",
+                "Lorg/chromium/content_public/browser/WebContents;",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                null,
+            ).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(
+                bridgeType,
+                "autoFsTriggeredInLandscape",
+                "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                null,
+                null,
+                null,
+            ).toMutable(),
+        )
+
+        val callbackHelperMethod = ImmutableMethod(
+            bridgeType,
+            "onAutoFsResult",
+            listOf(
+                ImmutableMethodParameter("Lorg/chromium/base/Callback;", null, "cb"),
+                ImmutableMethodParameter("Ljava/lang/String;", null, "res"),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(8, emptyList(), null, null),
+        ).toMutable()
+
+        callbackHelperMethod.addInstructions(
+            0,
+            """
+                sget-object v0, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
+                if-eqz v0, :end_cb
+                if-ne p0, v0, :end_cb
+                const/4 v1, 0x0
+                sput-object v1, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
+                sget-object v0, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
+                sput-object v1, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v0, :end_cb
+                invoke-interface { v0 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
+                move-result v1
+                if-nez v1, :end_cb
+                if-eqz p1, :end_cb
+                const/4 v1, 0x1
+                invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
+                move-result-object v1
+                if-nez v1, :have_probe
+                const/4 v1, 0x0
+                invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
+                move-result-object v1
+                if-eqz v1, :end_cb
+                :have_probe
+                iget-object v2, v1, $probeResultType->$probeJsonFieldName:Lorg/json/JSONObject;
+                if-eqz v2, :end_cb
+                const-string v3, "playing"
+                invoke-virtual { v2, v3 }, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;)Z
+                move-result v2
+                if-eqz v2, :end_cb
+                const/4 v5, 0x1
+                sput-boolean v5, $bridgeType->autoFsTriggeredInLandscape:Z
+                iget v1, v1, $probeResultType->$probeIntFieldName:I
+                sget-object v2, $scriptsType->$resolvedFsFieldName:Ljava/lang/String;
+                const/4 v3, 0x1
+                $createCallbackV4
+                invoke-static { v0, v1, v2, v3, v4 }, $bridgeType->${bridgeEvalFrameMethod.name}(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
+                :end_cb
+                return-void
+            """.trimIndent(),
+        )
+
+        bridgeClass.methods.add(callbackHelperMethod)
+
+        BarePlayerBridgeOnResultFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p1 }, $bridgeType->onAutoFsResult(Lorg/chromium/base/Callback;Ljava/lang/String;)V
+            """.trimIndent(),
+        )
+
+        val helperMethod = ImmutableMethod(
+            activityClass.type,
+            "autoFullscreenOnLandscape",
+            emptyList(),
+            "V",
+            AccessFlags.PRIVATE.value,
+            null,
+            null,
+            ImmutableMethodImplementation(8, emptyList(), null, null),
+        ).toMutable()
+
+        helperMethod.addInstructions(
+            0,
+            """
+                invoke-virtual { p0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
+                move-result-object v0
+                if-eqz v0, :end_auto_fs
+                invoke-virtual { v0 }, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
+                move-result-object v0
+                if-eqz v0, :end_auto_fs
+                iget v0, v0, Landroid/content/res/Configuration;->orientation:I
+                const/4 v1, 0x2
+                if-eq v0, v1, :is_landscape
+                const/4 v0, 0x0
+                sput-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
+                goto :end_auto_fs
+                :is_landscape
+                sget-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
+                if-nez v0, :end_auto_fs
+                invoke-virtual { p0 }, Landroid/app/Activity;->isInPictureInPictureMode()Z
+                move-result v0
+                if-nez v0, :end_auto_fs
+                invoke-virtual { p0 }, Landroid/app/Activity;->isInMultiWindowMode()Z
+                move-result v0
+                if-nez v0, :end_auto_fs
+                invoke-virtual { p0 }, ${getActivityTabRef.definingClass}->${getActivityTabRef.name}()Lorg/chromium/chrome/browser/tab/Tab;
+                move-result-object v0
+                if-eqz v0, :end_auto_fs
+                invoke-interface { v0 }, Lorg/chromium/chrome/browser/tab/Tab;->isDestroyed()Z
+                move-result v1
+                if-nez v1, :end_auto_fs
+                invoke-interface { v0 }, Lorg/chromium/chrome/browser/tab/Tab;->getWebContents()Lorg/chromium/content_public/browser/WebContents;
+                move-result-object v1
+                if-eqz v1, :end_auto_fs
+                invoke-interface { v1 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
+                move-result v0
+                if-nez v0, :end_auto_fs
+                $createCallbackV2
+                sput-object v2, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
+                sput-object v1, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
+                const-string v3, "$probePlayingJs"
+                invoke-static { v3 }, $scriptsType->${resolvedWrapJsRef.name}(Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v3
+                invoke-static { v1, v3, v2 }, $bridgeType->${bridgeEvalAllMethod.name}(Lorg/chromium/content_public/browser/WebContents;Ljava/lang/String;Lorg/chromium/base/Callback;)V
+                :end_auto_fs
+                return-void
+            """.trimIndent(),
+        )
+
+        activityClass.methods.add(helperMethod)
+
+        val configMethod = ChromeTabbedOnConfigChangedFingerprint.method
+        val configImpl = configMethod.implementation
+            ?: error("AutoFs: brak implementacji w ${activityClass.type}->${configMethod.name}")
+        val p0Reg = configImpl.registerCount - 2
+        val p0Written = configImpl.instructions.any { insn ->
+            insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == p0Reg
+        }
+        val returnIndices = configMethod.instructions
+            .withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_VOID }
+            .map { it.index }
+            .asReversed()
+
+        if (!p0Written && returnIndices.isNotEmpty()) {
+            for (index in returnIndices) {
+                configMethod.addInstructions(
+                    index,
+                    """
+                        invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
+                    """.trimIndent(),
+                )
+            }
+        } else {
+            configMethod.addInstructions(
+                0,
+                """
+                    invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
+                """.trimIndent(),
+            )
+        }
+    }
+}
