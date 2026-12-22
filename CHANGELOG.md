@@ -1,3 +1,9 @@
+## [1.0.37](https://github.com/smacur/Barepatch/compare/v1.0.36...v1.0.37) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Add shouldBlockExitFs method and exit fullscreen fingerprint ([c785ecb](https://github.com/smacur/Barepatch/commit/c785ecb6d0536acbb339f5cf4355b8b14ae97bad))
+
 ## [1.0.36](https://github.com/smacur/Barepatch/compare/v1.0.35...v1.0.36) (2026-12-22)
 
 ### 🐛 Bug Fixes
