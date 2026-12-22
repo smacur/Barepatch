@@ -1,3 +1,9 @@
+## [1.0.38](https://github.com/smacur/Barepatch/compare/v1.0.37...v1.0.38) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Refactor fullscreen exit fingerprint and related logic ([0600a6b](https://github.com/smacur/Barepatch/commit/0600a6b7cd6ede185c53e55262166bd1d6bdfb7f))
+
 ## [1.0.37](https://github.com/smacur/Barepatch/compare/v1.0.36...v1.0.37) (2026-12-22)
 
 ### 🐛 Bug Fixes
