@@ -267,6 +267,40 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 "if(!v)return null;" +
                 "bp.v=v;" +
                 "const doc=v.ownerDocument||document;" +
+                "const win=doc.defaultView||window;" +
+                "try{" +
+                "if(!win.__bareKeepFs){" +
+                "win.__bareKeepFs=true;" +
+                "const isPort=()=>{const t=win.screen&&win.screen.orientation&&win.screen.orientation.type;if(t)return t.indexOf('portrait')===0;return (win.innerHeight||0)>(win.innerWidth||0);};" +
+                "let lastLand=true,blockUntil=0,lastTap=0;" +
+                "win.__bareSetLand=()=>{lastLand=true;};" +
+                "const markTap=e=>{if(e&&e.isTrusted)lastTap=Date.now();};" +
+                "win.addEventListener('pointerdown',markTap,true);" +
+                "win.addEventListener('touchstart',markTap,true);" +
+                "win.addEventListener('click',markTap,true);" +
+                "const onOrient=()=>{" +
+                "const p=isPort();" +
+                "if(lastLand&&p&&(doc.fullscreenElement||doc.webkitFullscreenElement))blockUntil=Date.now()+2000;" +
+                "lastLand=!p;" +
+                "};" +
+                "win.addEventListener('resize',onOrient,true);" +
+                "win.addEventListener('orientationchange',onOrient,true);" +
+                "try{if(win.screen&&win.screen.orientation)win.screen.orientation.addEventListener('change',onOrient,true);}catch(e){}" +
+                "const wrapExit=orig=>typeof orig!=='function'?orig:function(){" +
+                "const now=Date.now();" +
+                "if(lastLand&&isPort()){blockUntil=now+2000;lastLand=false;}" +
+                "if(now<blockUntil&&(now-lastTap>600))return Promise.resolve();" +
+                "return orig.apply(this,arguments);" +
+                "};" +
+                "const P=win.Document&&win.Document.prototype;" +
+                "if(P){" +
+                "if(P.exitFullscreen)P.exitFullscreen=wrapExit(P.exitFullscreen);" +
+                "if(P.webkitExitFullscreen)P.webkitExitFullscreen=wrapExit(P.webkitExitFullscreen);" +
+                "}" +
+                "const VP=win.HTMLVideoElement&&win.HTMLVideoElement.prototype;" +
+                "if(VP&&VP.webkitExitFullscreen)VP.webkitExitFullscreen=wrapExit(VP.webkitExitFullscreen);" +
+                "}else if(win.__bareSetLand){win.__bareSetLand();}" +
+                "}catch(e){}" +
                 "if(doc.fullscreenElement||doc.webkitFullscreenElement)return true;" +
                 "const tryEl=el=>{" +
                 "if(!el)return Promise.reject();" +
@@ -476,4 +510,3 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         }
     }
 }
-
