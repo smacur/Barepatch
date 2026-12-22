@@ -1,3 +1,9 @@
+## [1.0.35](https://github.com/smacur/Barepatch/compare/v1.0.34...v1.0.35) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Enhance fullscreen handling for landscape orientation ([95c2cb7](https://github.com/smacur/Barepatch/commit/95c2cb72e6456b666c00422181e9e2f74b7a886e))
+
 ## [1.0.34](https://github.com/smacur/Barepatch/compare/v1.0.33...v1.0.34) (2026-12-22)
 
 ### 🐛 Bug Fixes

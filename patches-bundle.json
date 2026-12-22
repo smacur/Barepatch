@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-22T19:10:18",
-  "description": "## [1.0.34](https://github.com/smacur/Barepatch/compare/v1.0.33...v1.0.34) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* formatting in AutoFullscreenLandscapePatch.kt ([46ac752](https://github.com/smacur/Barepatch/commit/46ac7523086a0f51975f4389419e7ec8d1d989d6))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.34/patches-1.0.34.mpp",
+  "created_at": "2026-12-22T19:19:04",
+  "description": "## [1.0.35](https://github.com/smacur/Barepatch/compare/v1.0.34...v1.0.35) (2026-12-22)\n\n### 🐛 Bug Fixes\n\n* Enhance fullscreen handling for landscape orientation ([95c2cb7](https://github.com/smacur/Barepatch/commit/95c2cb72e6456b666c00422181e9e2f74b7a886e))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.35/patches-1.0.35.mpp",
   "signature_download_url": "",
-  "version": "1.0.34"
+  "version": "1.0.35"
 }
