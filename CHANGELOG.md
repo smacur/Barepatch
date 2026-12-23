@@ -1,3 +1,9 @@
+## [1.0.46](https://github.com/smacur/Barepatch/compare/v1.0.45...v1.0.46) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Refactor AutoFullscreenLandscapePatch for video handling ([6b676bd](https://github.com/smacur/Barepatch/commit/6b676bd4d8af49f0ec3ef1c6bb0078bd27f3cd61))
+
 ## [1.0.45](https://github.com/smacur/Barepatch/compare/v1.0.44...v1.0.45) (2026-12-23)
 
 ### 🐛 Bug Fixes
