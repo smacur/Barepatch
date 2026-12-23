@@ -1,3 +1,9 @@
+## [1.0.47](https://github.com/smacur/Barepatch/compare/v1.0.46...v1.0.47) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Enhance SnackbarManager with fullscreen handling ([3f9d9d4](https://github.com/smacur/Barepatch/commit/3f9d9d4c0cf2e36ce5244d1b07777a68e5437ba7))
+
 ## [1.0.46](https://github.com/smacur/Barepatch/compare/v1.0.45...v1.0.46) (2026-12-23)
 
 ### 🐛 Bug Fixes
