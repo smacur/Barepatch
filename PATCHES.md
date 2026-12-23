@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.47** (`main`) · **12 patches** across **2 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0** (`main`) · **13 patches** across **2 apps** · back to [README](README.md)
 
 ---
 
@@ -26,6 +26,7 @@
 
 | Patch | Details |
 |---|---|
+| **Always hide status bar (Immersive mode)** | Permanently hides the status bar in Bare Browser and removes the top cutout/inset white gap glitch. |
 | **Auto PiP in fullscreen player** | Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player. |
 | **Auto fullscreen on landscape** | Automatically enters fullscreen when rotating to landscape while a video is playing and keeps fullscreen across rotations. |
 | **Better video gestures** | Makes Bare Browser fullscreen player scrubbing 2x full-video range, ultra-responsive, and reveals the seekbar while scrubbing. |

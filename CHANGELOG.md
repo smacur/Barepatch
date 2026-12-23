@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/smacur/Barepatch/compare/v1.0.47...v1.1.0) (2026-12-23)
+
+### ✨ New Features
+
+* Add AlwaysImmersiveStatusBarPatch for Bare Browser ([002d58f](https://github.com/smacur/Barepatch/commit/002d58f919defcb43106ee3b974dc730f5f56f8d))
+
 ## [1.0.47](https://github.com/smacur/Barepatch/compare/v1.0.46...v1.0.47) (2026-12-23)
 
 ### 🐛 Bug Fixes
