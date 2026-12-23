@@ -200,26 +200,40 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         val getActivityTabRef = tabGetterCounts.maxByOrNull { it.value }?.key
             ?: error("AutoFs: nie znaleziono getActivityTab() w ${activityClass.type}")
 
-        val probePlayingJs = """
+        val keepFsHelper = """
+            const keepFs=w=>{
             try{
-            const w=window;
-            if(!w.__bareKeepFs){
-            w.__bareKeepFs=true;
+            if(!w||w.__bareKeepFs2)return;
+            w.__bareKeepFs2=true;
             let lastClick=0;
             w.addEventListener('click',e=>{if(e&&e.isTrusted)lastClick=Date.now();},true);
+            const blockOrient=e=>{
+            const d=w.document;
+            if(d&&(d.fullscreenElement||d.webkitFullscreenElement)){
+            try{e.stopImmediatePropagation();}catch(_){}
+            }
+            };
+            w.addEventListener('orientationchange',blockOrient,true);
+            try{if(w.screen&&w.screen.orientation)w.screen.orientation.addEventListener('change',blockOrient,true);}catch(_){}
             const wrapExit=orig=>typeof orig!=='function'?orig:function(){
             if(Date.now()-lastClick>300)return Promise.resolve();
             return orig.apply(this,arguments);
             };
             const P=w.Document&&w.Document.prototype;
             if(P){
-            if(P.exitFullscreen)P.exitFullscreen=wrapExit(P.exitFullscreen);
-            if(P.webkitExitFullscreen)P.webkitExitFullscreen=wrapExit(P.webkitExitFullscreen);
+            try{if(P.exitFullscreen)P.exitFullscreen=wrapExit(P.exitFullscreen);}catch(_){}
+            try{if(P.webkitExitFullscreen)P.webkitExitFullscreen=wrapExit(P.webkitExitFullscreen);}catch(_){}
             }
             const VP=w.HTMLVideoElement&&w.HTMLVideoElement.prototype;
-            if(VP&&VP.webkitExitFullscreen)VP.webkitExitFullscreen=wrapExit(VP.webkitExitFullscreen);
+            if(VP){
+            try{if(VP.webkitExitFullscreen)VP.webkitExitFullscreen=wrapExit(VP.webkitExitFullscreen);}catch(_){}
             }
-            }catch(e){}
+            }catch(_){}
+            };
+        """.lines().joinToString("") { it.trim() }
+
+        val probePlayingJs = keepFsHelper + """
+            keepFs(window);
             if(document.fullscreenElement||document.webkitFullscreenElement)return null;
             const seen=new Set(),all=[];
             const add=v=>{if(v&&v.tagName==='VIDEO'&&!seen.has(v)){seen.add(v);all.push(v);}};
@@ -229,7 +243,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             try{for(const v of r.querySelectorAll('video'))add(v);}catch(e){}
             try{for(const el of r.querySelectorAll('*')){
             if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument)walk(el.contentDocument);}catch(e){}}
+            if(el.tagName==='IFRAME'){try{if(el.contentDocument){keepFs(el.contentWindow);walk(el.contentDocument);}}catch(e){}}
             }}catch(e){}
             };
             walk(document);
@@ -239,6 +253,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             const doc=v.ownerDocument||document;
             if(doc.fullscreenElement||doc.webkitFullscreenElement)return null;
             const win=doc.defaultView||window;
+            keepFs(win);
             let st=null;try{st=win.getComputedStyle(v);}catch(e){}
             if(st&&(st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity)===0))continue;
             const r=v.getBoundingClientRect();
@@ -260,7 +275,8 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             return i;
         """.lines().joinToString("") { it.trim() }
 
-        val enterFsJs = """
+        val enterFsJs = keepFsHelper + """
+            keepFs(window);
             let v=bp.v;
             if(!v||!v.isConnected||v.paused||v.ended){
             const seen=new Set(),all=[];
@@ -271,7 +287,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             try{for(const x of r.querySelectorAll('video'))add(x);}catch(e){}
             try{for(const el of r.querySelectorAll('*')){
             if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument)walk(el.contentDocument);}catch(e){}}
+            if(el.tagName==='IFRAME'){try{if(el.contentDocument){keepFs(el.contentWindow);walk(el.contentDocument);}}catch(e){}}
             }}catch(e){}
             };
             walk(document);
@@ -291,6 +307,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             if(!v)return null;
             bp.v=v;
             const doc=v.ownerDocument||document;
+            keepFs(doc.defaultView||window);
             if(doc.fullscreenElement||doc.webkitFullscreenElement)return true;
             const vjsBox=v.closest&&v.closest('.video-js');
             if(vjsBox){
