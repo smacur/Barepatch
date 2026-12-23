@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/smacur/Barepatch/compare/v1.1.0...v1.1.1) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Enhance immersive status bar functionality ([85188ea](https://github.com/smacur/Barepatch/commit/85188ead6692d46e8e38e7ee3b8fda3543a4f45a))
+
 ## [1.1.0](https://github.com/smacur/Barepatch/compare/v1.0.47...v1.1.0) (2026-12-23)
 
 ### ✨ New Features
