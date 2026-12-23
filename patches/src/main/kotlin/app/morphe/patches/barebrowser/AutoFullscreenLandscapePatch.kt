@@ -205,13 +205,10 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             const w=window;
             if(!w.__bareKeepFs){
             w.__bareKeepFs=true;
-            let lastTap=0;
-            const markTap=e=>{if(e&&e.isTrusted)lastTap=Date.now();};
-            w.addEventListener('pointerdown',markTap,true);
-            w.addEventListener('touchstart',markTap,true);
-            w.addEventListener('click',markTap,true);
+            let lastClick=0;
+            w.addEventListener('click',e=>{if(e&&e.isTrusted)lastClick=Date.now();},true);
             const wrapExit=orig=>typeof orig!=='function'?orig:function(){
-            if(Date.now()-lastTap>800)return Promise.resolve();
+            if(Date.now()-lastClick>300)return Promise.resolve();
             return orig.apply(this,arguments);
             };
             const P=w.Document&&w.Document.prototype;
