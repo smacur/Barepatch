@@ -1,3 +1,10 @@
+## [1.0.44](https://github.com/smacur/Barepatch/compare/v1.0.43...v1.0.44) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Add long press speed control for video playback ([2bfb1f4](https://github.com/smacur/Barepatch/commit/2bfb1f4415c0f10bb1d88245339259553b472d59))
+* Enhance LongPressSpeedPatch with auto fullscreen and gestures ([e55a670](https://github.com/smacur/Barepatch/commit/e55a67032b6d9103f44c7fa1eccad8592e8b84f4))
+
 ## [1.0.43](https://github.com/smacur/Barepatch/compare/v1.0.42...v1.0.43) (2026-12-23)
 
 ### 🐛 Bug Fixes
