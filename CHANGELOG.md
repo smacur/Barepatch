@@ -1,3 +1,9 @@
+## [1.0.39](https://github.com/smacur/Barepatch/compare/v1.0.38...v1.0.39) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Remove unused TabExitFullscreenFingerprint and related code ([de45760](https://github.com/smacur/Barepatch/commit/de457601296b3db01555f190d56e9c757ece7772))
+
 ## [1.0.38](https://github.com/smacur/Barepatch/compare/v1.0.37...v1.0.38) (2026-12-22)
 
 ### 🐛 Bug Fixes
