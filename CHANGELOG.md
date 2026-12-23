@@ -1,3 +1,9 @@
+## [1.0.45](https://github.com/smacur/Barepatch/compare/v1.0.44...v1.0.45) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Enhance auto fullscreen functionality for landscape mode ([191cdc7](https://github.com/smacur/Barepatch/commit/191cdc73113be889d561ac3379b88460b863b820))
+
 ## [1.0.44](https://github.com/smacur/Barepatch/compare/v1.0.43...v1.0.44) (2026-12-23)
 
 ### 🐛 Bug Fixes

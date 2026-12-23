@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.44",
+  "version": "1.0.45",
   "patches": [
     {
       "name": "Auto PiP in fullscreen player",
@@ -12,7 +12,7 @@
     },
     {
       "name": "Auto fullscreen on landscape",
-      "description": "Automatically enters fullscreen when rotating to landscape while a video is playing.",
+      "description": "Automatically enters fullscreen when rotating to landscape while a video is playing and keeps fullscreen across rotations.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
