@@ -9,7 +9,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -310,131 +309,69 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             ?: error("AutoFs: nie znaleziono getActivityTab() w ${activityClass.type}")
 
         val probePlayingJs = """
-            if(document.fullscreenElement||document.webkitFullscreenElement)return null;
-            const seen=new Set(),all=[];
-            const add=v=>{if(v&&v.tagName==='VIDEO'&&!seen.has(v)){seen.add(v);all.push(v);}};
-            try{for(const v of bp.all(document,[]))add(v);}catch(e){}
-            const walk=r=>{
-            if(!r)return;
-            try{for(const v of r.querySelectorAll('video'))add(v);}catch(e){}
-            try{for(const el of r.querySelectorAll('*')){
-            if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument)walk(el.contentDocument);}catch(e){}}
-            }}catch(e){}
-            };
-            walk(document);
+            const vids=bp.all(document,[]);
             let best=null,score=-1;
-            for(const v of all){
+            for(const v of vids){
             if(v.paused||v.ended)continue;
-            const doc=v.ownerDocument||document;
-            if(doc.fullscreenElement||doc.webkitFullscreenElement)return null;
-            const win=doc.defaultView||window;
-            let st=null;try{st=win.getComputedStyle(v);}catch(e){}
-            if(st&&(st.display==='none'||st.visibility==='hidden'))continue;
             const r=v.getBoundingClientRect();
-            const vw=win.innerWidth||1,vh=win.innerHeight||1;
-            const visArea=Math.max(0,Math.min(r.right,vw)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
-            const rawArea=(r.width*r.height)||((v.videoWidth||0)*(v.videoHeight||0))||0;
-            let bpArea=0;try{const x=bp.area(v);if(Number.isFinite(x))bpArea=x;}catch(e){}
-            let s=Math.min(Math.max(visArea,bpArea,rawArea*0.01),5e6)+1;
-            if(visArea>100)s+=5e6;
-            if(v.readyState>=2)s+=1e6;
-            if(!v.muted&&v.volume>0)s+=1e7;
+            const s=bp.area(v)+(r.width*r.height)*0.001+1;
             if(s>score){score=s;best=v;}
             }
             if(!best)return null;
-            bp.v=best;bp.lastV=best;
-            let i=null;try{i=bp.info(best);}catch(e){}
-            if(!i||typeof i!=='object')i={};
-            i.k='video';i.playing=true;i.a=Math.round(score);
+            bp.v=best;
+            const i=bp.info(best);
+            i.k='video';i.playing=true;i.a=score;
             return i;
         """.lines().joinToString("") { it.trim() }
 
         val enterFsJs = """
-            let v=bp.v;
-            if(!v||!v.isConnected||v.paused||v.ended){
-            const seen=new Set(),all=[];
-            const add=x=>{if(x&&x.tagName==='VIDEO'&&!seen.has(x)){seen.add(x);all.push(x);}};
-            try{for(const x of bp.all(document,[]))add(x);}catch(e){}
-            const walk=r=>{
-            if(!r)return;
-            try{for(const x of r.querySelectorAll('video'))add(x);}catch(e){}
-            try{for(const el of r.querySelectorAll('*')){
-            if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument)walk(el.contentDocument);}catch(e){}}
-            }}catch(e){}
-            };
-            walk(document);
-            let best=null,score=-1;
-            for(const x of all){
-            if(x.paused||x.ended)continue;
-            const r=x.getBoundingClientRect();
-            const vis=Math.max(0,Math.min(r.right,window.innerWidth||1)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,window.innerHeight||1)-Math.max(r.top,0));
-            let s=Math.min(vis,5e6)+1;
-            if(vis>100)s+=5e6;
-            if(x.readyState>=2)s+=1e6;
-            if(!x.muted&&x.volume>0)s+=1e7;
-            if(s>score){score=s;best=x;}
-            }
-            v=best;
-            }
-            if(!v)return null;
-            bp.v=v;bp.lastV=v;
-            const doc=v.ownerDocument||document;
-            if(doc.fullscreenElement||doc.webkitFullscreenElement)return true;
-            try{bp.hideControls(v);}catch(e){}
-            const tryEl=el=>{
-            if(!el)return Promise.reject();
-            const fn=el.requestFullscreen||el.webkitRequestFullscreen;
-            if(!fn)return Promise.reject();
-            try{const p=fn.call(el,{navigationUI:'hide'});return p&&typeof p.then==='function'?p:Promise.resolve();}
-            catch(e){try{const p2=fn.call(el);return p2&&typeof p2.then==='function'?p2:Promise.resolve();}catch(e2){return Promise.reject(e2);}}
-            };
-            const tryBtn=()=>{
-            try{
-            const box=v.closest&&v.closest('.video-js,#movie_player,.html5-video-player,.jwplayer,.plyr');
-            const btn=box&&box.querySelector('.vjs-fullscreen-control,.ytp-fullscreen-button,[aria-label*=Fullscreen],[aria-label*=fullscreen]');
-            if(btn)btn.click();
-            }catch(e){}
-            };
+            const v=bp.v;
+            if(!v||!v.isConnected)return 'gone';
+            if(bp.isFs(v))return 'already';
+            bp.err=null;
+            bp.hideControls(v);
+            const fn=v.requestFullscreen||v.webkitRequestFullscreen;
             const fallback=()=>{
             try{if(typeof v.webkitEnterFullscreen==='function'){v.webkitEnterFullscreen();return;}}catch(e){}
-            const c=(v.closest&&v.closest('.video-js,#movie_player,.html5-video-player,.jwplayer,.plyr,[class*=player],[id*=player]'))||v.parentElement;
-            if(c&&c!==v)tryEl(c).catch(tryBtn);else tryBtn();
+            const c=(v.closest&&v.closest('.video-js,#movie_player,.html5-video-player,.jwplayer,.plyr'))||v.parentElement;
+            if(c&&c!==v){
+            const cf=c.requestFullscreen||c.webkitRequestFullscreen;
+            if(cf){try{cf.call(c,{navigationUI:'hide'}).catch(()=>{});return;}catch(e){}}
+            }
+            try{const b=c&&c.querySelector('.vjs-fullscreen-control,.ytp-fullscreen-button');if(b)b.click();}catch(e){}
             };
-            tryEl(v).catch(fallback);
-            return true;
+            if(fn){
+            try{
+            const p=fn.call(v,{navigationUI:'hide'});
+            if(p&&typeof p.catch==='function')p.catch(e=>{bp.err=String(e);fallback();});
+            }catch(e){bp.err=String(e);fallback();}
+            }else{fallback();}
+            return 'requested';
         """.lines().joinToString("") { it.trim() }
 
         val reenterFsJs = """
             let v=bp.v;
-            if(!v||!v.isConnected)v=bp.lastV;
-            if(!v||!v.isConnected){try{v=bp.pick(document);}catch(e){}}
+            if(!v||!v.isConnected)v=bp.pick(document);
             if(!v||!v.isConnected){
-            const seen=new Set(),all=[];
-            const add=x=>{if(x&&x.tagName==='VIDEO'&&!seen.has(x)){seen.add(x);all.push(x);}};
-            try{for(const x of bp.all(document,[]))add(x);}catch(e){}
-            try{for(const x of document.querySelectorAll('video'))add(x);}catch(e){}
             let best=null,score=-1;
-            for(const x of all){
+            for(const x of bp.all(document,[])){
             const r=x.getBoundingClientRect();
-            let s=(r.width*r.height)||((x.videoWidth||0)*(x.videoHeight||0))||1;
-            if(!x.paused&&!x.ended)s+=1e9;
-            if(x.readyState>=2)s+=1e8;
-            if(!x.muted&&x.volume>0)s+=1e7;
+            const s=bp.area(x)+(r.width*r.height)*0.001+(x.paused?0:1e9)+1;
             if(s>score){score=s;best=x;}
             }
             v=best;
             }
             if(!v||!v.isConnected)return 'gone';
-            bp.v=v;bp.lastV=v;
-            const doc=v.ownerDocument||document;
-            if(bp.isFs(v)||doc.fullscreenElement||doc.webkitFullscreenElement)return 'already';
-            try{bp.hideControls(v);}catch(e){}
+            bp.v=v;
+            if(bp.isFs(v))return 'already';
+            bp.err=null;
+            bp.hideControls(v);
             const fn=v.requestFullscreen||v.webkitRequestFullscreen;
             if(fn){
-            try{const p=fn.call(v,{navigationUI:'hide'});if(p&&typeof p.catch==='function')p.catch(()=>{try{fn.call(v);}catch(_){}});}
-            catch(e){try{fn.call(v);}catch(_){}}
+            try{
+            const p=fn.call(v,{navigationUI:'hide'});
+            if(p&&typeof p.catch==='function')p.catch(()=>{try{fn.call(v);}catch(_){}});
+            }catch(e){try{fn.call(v);}catch(_){}}
             }
             return 'requested';
         """.lines().joinToString("") { it.trim() }
@@ -447,7 +384,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             ImmutableField(bridgeType, "autoFsWc", "Lorg/chromium/content_public/browser/WebContents;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
         )
         bridgeClass.fields.add(
-            ImmutableField(bridgeType, "autoFsTriggeredInLandscape", "Z", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+            ImmutableField(bridgeType, "lastOrientation", "I", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
         )
         bridgeClass.fields.add(
             ImmutableField(bridgeType, "fsGuardUntilMs", "J", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
@@ -457,6 +394,15 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         )
         bridgeClass.fields.add(
             ImmutableField(bridgeType, "fsGuardUserExit", "Z", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "lastUnexpectedExitMs", "J", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "lastUnexpectedExitWc", "Lorg/chromium/content_public/browser/WebContents;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
+        )
+        bridgeClass.fields.add(
+            ImmutableField(bridgeType, "lastUnexpectedExitFrameId", "I", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
         )
         bridgeClass.fields.add(
             ImmutableField(bridgeType, "reenterWc", "Lorg/chromium/content_public/browser/WebContents;", AccessFlags.PUBLIC.value or AccessFlags.STATIC.value, null, null, null).toMutable(),
@@ -522,25 +468,63 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        val onActivityConfigChangingMethod = ImmutableMethod(
+        val scheduleReenterFsMethod = ImmutableMethod(
             bridgeType,
-            "onActivityConfigChanging",
-            listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, "activity")),
+            "scheduleReenterFs",
+            listOf(
+                ImmutableMethodParameter("Lorg/chromium/content_public/browser/WebContents;", null, "wc"),
+                ImmutableMethodParameter("I", null, "frameId"),
+            ),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(6, emptyList(), null, null),
+            ImmutableMethodImplementation(8, emptyList(), null, null),
         ).toMutable()
 
-        onActivityConfigChangingMethod.addInstructions(
+        scheduleReenterFsMethod.addInstructions(
             0,
             """
-                invoke-static { p0 }, $bridgeType->isPlayerActive(Landroid/app/Activity;)Z
+                if-eqz p0, :end_sched
+                invoke-interface { p0 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
                 move-result v0
-                if-eqz v0, :end_cfg
-                invoke-static {}, $bridgeType->armFsGuard()V
-                :end_cfg
+                if-nez v0, :end_sched
+                sput-object p0, $bridgeType->reenterWc:Lorg/chromium/content_public/browser/WebContents;
+                sput p1, $bridgeType->reenterFrameId:I
+                new-instance v0, Landroid/os/Handler;
+                invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
+                move-result-object v1
+                invoke-direct { v0, v1 }, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
+                new-instance v1, $runnableType
+                const/16 v2, 0x63
+                invoke-direct { v1, v2 }, $runnableType-><init>($runnableCtorParam)V
+                const-wide/16 v2, 0x78
+                invoke-virtual { v0, v1, v2, v3 }, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+                :end_sched
+                return-void
+            """.trimIndent(),
+        )
+
+        val onControllerEnteringMethod = ImmutableMethod(
+            bridgeType,
+            "onControllerEntering",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(4, emptyList(), null, null),
+        ).toMutable()
+
+        onControllerEnteringMethod.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                sput-boolean v0, $bridgeType->fsGuardUserExit:Z
+                const-wide/16 v0, 0x0
+                sput-wide v0, $bridgeType->lastUnexpectedExitMs:J
+                const/4 v0, 0x0
+                sput-object v0, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
                 return-void
             """.trimIndent(),
         )
@@ -563,7 +547,9 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 sput-boolean v0, $bridgeType->fsGuardUserExit:Z
                 const-wide/16 v0, 0x0
                 sput-wide v0, $bridgeType->fsGuardUntilMs:J
+                sput-wide v0, $bridgeType->lastUnexpectedExitMs:J
                 const/4 v0, 0x0
+                sput-object v0, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
                 sput-object v0, $bridgeType->reenterWc:Lorg/chromium/content_public/browser/WebContents;
                 return-void
             """.trimIndent(),
@@ -588,38 +574,96 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 if-eqz v0, :end_close
                 sget-boolean v0, $bridgeType->fsGuardUserExit:Z
                 if-nez v0, :end_close
-                sget-wide v0, $bridgeType->fsGuardUntilMs:J
-                const-wide/16 v2, 0x0
-                cmp-long v4, v0, v2
-                if-lez v4, :end_close
+                iget-object v5, p0, $controllerType->${webContentsField.name}:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v5, :end_close
+                invoke-interface { v5 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
+                move-result v0
+                if-nez v0, :end_close
+                iget v6, p0, $controllerType->$resolvedFrameId:I
                 invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
                 move-result-wide v2
+                sget-wide v0, $bridgeType->fsGuardUntilMs:J
                 cmp-long v4, v2, v0
-                if-gez v4, :end_close
+                if-gez v4, :record_unexpected
                 sget v0, $bridgeType->fsGuardReenterCount:I
                 const/4 v1, 0x2
                 if-ge v0, v1, :end_close
-                iget-object v1, p0, $controllerType->${webContentsField.name}:Lorg/chromium/content_public/browser/WebContents;
-                if-eqz v1, :end_close
-                invoke-interface { v1 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
-                move-result v2
-                if-nez v2, :end_close
                 add-int/lit8 v0, v0, 0x1
                 sput v0, $bridgeType->fsGuardReenterCount:I
-                sput-object v1, $bridgeType->reenterWc:Lorg/chromium/content_public/browser/WebContents;
-                iget v0, p0, $controllerType->$resolvedFrameId:I
-                sput v0, $bridgeType->reenterFrameId:I
-                new-instance v0, Landroid/os/Handler;
-                invoke-static {}, Landroid/os/Looper;->getMainLooper()Landroid/os/Looper;
-                move-result-object v1
-                invoke-direct { v0, v1 }, Landroid/os/Handler;-><init>(Landroid/os/Looper;)V
-                new-instance v1, $runnableType
-                const/16 v2, 0x63
-                invoke-direct { v1, v2 }, $runnableType-><init>($runnableCtorParam)V
-                const-wide/16 v2, 0x78
-                invoke-virtual { v0, v1, v2, v3 }, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+                invoke-static { v5, v6 }, $bridgeType->scheduleReenterFs(Lorg/chromium/content_public/browser/WebContents;I)V
+                return-void
+                :record_unexpected
+                sput-wide v2, $bridgeType->lastUnexpectedExitMs:J
+                sput-object v5, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
+                sput v6, $bridgeType->lastUnexpectedExitFrameId:I
                 :end_close
                 return-void
+            """.trimIndent(),
+        )
+
+        val onOrientationChangedMethod = ImmutableMethod(
+            bridgeType,
+            "onOrientationChanged",
+            listOf(
+                ImmutableMethodParameter("Landroid/app/Activity;", null, "activity"),
+                ImmutableMethodParameter("I", null, "orientation"),
+            ),
+            "Z",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(9, emptyList(), null, null),
+        ).toMutable()
+
+        onOrientationChangedMethod.addInstructions(
+            0,
+            """
+                sget v0, $bridgeType->lastOrientation:I
+                if-ne v0, p1, :orient_changed
+                const/4 v0, 0x1
+                return v0
+                :orient_changed
+                sput p1, $bridgeType->lastOrientation:I
+                invoke-static { p0 }, $bridgeType->isPlayerActive(Landroid/app/Activity;)Z
+                move-result v0
+                if-eqz v0, :check_case_b
+                invoke-static {}, $bridgeType->armFsGuard()V
+                const/4 v0, 0x1
+                return v0
+                :check_case_b
+                sget-boolean v0, $bridgeType->fsGuardUserExit:Z
+                if-nez v0, :check_landscape
+                sget-wide v0, $bridgeType->lastUnexpectedExitMs:J
+                const-wide/16 v2, 0x0
+                cmp-long v4, v0, v2
+                if-lez v4, :check_landscape
+                invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
+                move-result-wide v2
+                sub-long/2addr v2, v0
+                const-wide/16 v0, 0x5dc
+                cmp-long v4, v2, v0
+                if-gez v4, :check_landscape
+                sget-object v5, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v5, :check_landscape
+                const-wide/16 v0, 0x0
+                sput-wide v0, $bridgeType->lastUnexpectedExitMs:J
+                const/4 v0, 0x0
+                sput-object v0, $bridgeType->lastUnexpectedExitWc:Lorg/chromium/content_public/browser/WebContents;
+                invoke-static {}, $bridgeType->armFsGuard()V
+                const/4 v0, 0x1
+                sput v0, $bridgeType->fsGuardReenterCount:I
+                sget v6, $bridgeType->lastUnexpectedExitFrameId:I
+                invoke-static { v5, v6 }, $bridgeType->scheduleReenterFs(Lorg/chromium/content_public/browser/WebContents;I)V
+                const/4 v0, 0x1
+                return v0
+                :check_landscape
+                const/4 v0, 0x2
+                if-ne p1, v0, :skip_probe
+                const/4 v0, 0x0
+                return v0
+                :skip_probe
+                const/4 v0, 0x1
+                return v0
             """.trimIndent(),
         )
 
@@ -690,20 +734,13 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 const/4 v1, 0x1
                 invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
                 move-result-object v1
-                if-nez v1, :have_probe
-                const/4 v1, 0x0
-                invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
-                move-result-object v1
                 if-eqz v1, :end_cb
-                :have_probe
                 iget-object v2, v1, $probeResultType->$probeJsonFieldName:Lorg/json/JSONObject;
                 if-eqz v2, :end_cb
                 const-string v3, "playing"
                 invoke-virtual { v2, v3 }, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;)Z
                 move-result v2
                 if-eqz v2, :end_cb
-                const/4 v5, 0x1
-                sput-boolean v5, $bridgeType->autoFsTriggeredInLandscape:Z
                 invoke-static {}, $bridgeType->armFsGuard()V
                 iget v1, v1, $probeResultType->$probeIntFieldName:I
                 const-string v2, "$enterFsJs"
@@ -719,9 +756,11 @@ val autoFullscreenLandscapePatch = bytecodePatch(
 
         bridgeClass.methods.add(armFsGuardMethod)
         bridgeClass.methods.add(isPlayerActiveMethod)
-        bridgeClass.methods.add(onActivityConfigChangingMethod)
+        bridgeClass.methods.add(scheduleReenterFsMethod)
+        bridgeClass.methods.add(onControllerEnteringMethod)
         bridgeClass.methods.add(onUserExitFsMethod)
         bridgeClass.methods.add(onControllerClosingMethod)
+        bridgeClass.methods.add(onOrientationChangedMethod)
         bridgeClass.methods.add(runReenterFsMethod)
         bridgeClass.methods.add(callbackHelperMethod)
 
@@ -729,6 +768,13 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             0,
             """
                 invoke-static/range { p0 .. p1 }, $bridgeType->onAutoFsResult(Lorg/chromium/base/Callback;Ljava/lang/String;)V
+            """.trimIndent(),
+        )
+
+        enterFsMethod.addInstructions(
+            0,
+            """
+                invoke-static {}, $bridgeType->onControllerEntering()V
             """.trimIndent(),
         )
 
@@ -762,7 +808,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         val helperMethod = ImmutableMethod(
             activityClass.type,
             "autoFullscreenOnLandscape",
-            emptyList(),
+            listOf(ImmutableMethodParameter("Landroid/content/res/Configuration;", null, "config")),
             "V",
             AccessFlags.PRIVATE.value,
             null,
@@ -773,26 +819,11 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         helperMethod.addInstructions(
             0,
             """
-                invoke-static { p0 }, $bridgeType->isPlayerActive(Landroid/app/Activity;)Z
+                if-eqz p1, :end_auto_fs
+                iget v0, p1, Landroid/content/res/Configuration;->orientation:I
+                if-eqz v0, :end_auto_fs
+                invoke-static { p0, v0 }, $bridgeType->onOrientationChanged(Landroid/app/Activity;I)Z
                 move-result v0
-                if-eqz v0, :not_in_player
-                invoke-static {}, $bridgeType->armFsGuard()V
-                return-void
-                :not_in_player
-                invoke-virtual { p0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
-                move-result-object v0
-                if-eqz v0, :end_auto_fs
-                invoke-virtual { v0 }, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
-                move-result-object v0
-                if-eqz v0, :end_auto_fs
-                iget v0, v0, Landroid/content/res/Configuration;->orientation:I
-                const/4 v1, 0x2
-                if-eq v0, v1, :is_landscape
-                const/4 v0, 0x0
-                sput-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
-                goto :end_auto_fs
-                :is_landscape
-                sget-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
                 if-nez v0, :end_auto_fs
                 invoke-virtual { p0 }, Landroid/app/Activity;->isInPictureInPictureMode()Z
                 move-result v0
@@ -826,42 +857,11 @@ val autoFullscreenLandscapePatch = bytecodePatch(
 
         activityClass.methods.add(helperMethod)
 
-        val configMethod = ChromeTabbedOnConfigChangedFingerprint.method
-        val configImpl = configMethod.implementation
-            ?: error("AutoFs: brak implementacji w ${activityClass.type}->${configMethod.name}")
-        val p0Reg = configImpl.registerCount - 2
-        val p0Written = configImpl.instructions.any { insn ->
-            insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == p0Reg
-        }
-        val returnIndices = configMethod.instructions
-            .withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-            .asReversed()
-
-        if (!p0Written && returnIndices.isNotEmpty()) {
-            for (index in returnIndices) {
-                configMethod.addInstructions(
-                    index,
-                    """
-                        invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
-                    """.trimIndent(),
-                )
-            }
-            configMethod.addInstructions(
-                0,
-                """
-                    invoke-static/range { p0 .. p0 }, $bridgeType->onActivityConfigChanging(Landroid/app/Activity;)V
-                """.trimIndent(),
-            )
-        } else {
-            configMethod.addInstructions(
-                0,
-                """
-                    invoke-static/range { p0 .. p0 }, $bridgeType->onActivityConfigChanging(Landroid/app/Activity;)V
-                    invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
-                """.trimIndent(),
-            )
-        }
+        ChromeTabbedOnConfigChangedFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-direct/range { p0 .. p1 }, ${activityClass.type}->autoFullscreenOnLandscape(Landroid/content/res/Configuration;)V
+            """.trimIndent(),
+        )
     }
 }
