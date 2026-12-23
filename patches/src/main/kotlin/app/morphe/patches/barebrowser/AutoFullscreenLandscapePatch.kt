@@ -40,12 +40,6 @@ internal object AutoFsControllerResolveFingerprint : Fingerprint(
     ),
 )
 
-internal object TabExitFullscreenFingerprint : Fingerprint(
-    name = "exitFullscreenModeForTab",
-    returnType = "V",
-    parameters = emptyList(),
-)
-
 private fun hasExactParams(method: Method, vararg expected: String): Boolean {
     if (method.parameterTypes.size != expected.size) return false
     for (i in expected.indices) {
@@ -207,6 +201,40 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             ?: error("AutoFs: nie znaleziono getActivityTab() w ${activityClass.type}")
 
         val probePlayingJs = """
+            try{
+            const w=window;
+            if(!w.__bareKeepFs){
+            w.__bareKeepFs=true;
+            const isPort=()=>{const t=w.screen&&w.screen.orientation&&w.screen.orientation.type;if(t)return t.indexOf('portrait')===0;return (w.innerHeight||0)>(w.innerWidth||0);};
+            let lastLand=true,blockUntil=0,lastTap=0;
+            w.__bareSetLand=()=>{lastLand=true;};
+            const markTap=e=>{if(e&&e.isTrusted)lastTap=Date.now();};
+            w.addEventListener('pointerdown',markTap,true);
+            w.addEventListener('touchstart',markTap,true);
+            w.addEventListener('click',markTap,true);
+            const onOrient=()=>{
+            const p=isPort();
+            if(lastLand&&p&&(document.fullscreenElement||document.webkitFullscreenElement))blockUntil=Date.now()+2500;
+            lastLand=!p;
+            };
+            w.addEventListener('resize',onOrient,true);
+            w.addEventListener('orientationchange',onOrient,true);
+            try{if(w.screen&&w.screen.orientation)w.screen.orientation.addEventListener('change',onOrient,true);}catch(e){}
+            const wrapExit=orig=>typeof orig!=='function'?orig:function(){
+            const now=Date.now();
+            if(lastLand&&isPort()){blockUntil=now+2500;lastLand=false;}
+            if(now<blockUntil&&(now-lastTap>600))return Promise.resolve();
+            return orig.apply(this,arguments);
+            };
+            const P=w.Document&&w.Document.prototype;
+            if(P){
+            if(P.exitFullscreen)P.exitFullscreen=wrapExit(P.exitFullscreen);
+            if(P.webkitExitFullscreen)P.webkitExitFullscreen=wrapExit(P.webkitExitFullscreen);
+            }
+            const VP=w.HTMLVideoElement&&w.HTMLVideoElement.prototype;
+            if(VP&&VP.webkitExitFullscreen)VP.webkitExitFullscreen=wrapExit(VP.webkitExitFullscreen);
+            }else if(w.__bareSetLand){w.__bareSetLand();}
+            }catch(e){}
             if(document.fullscreenElement||document.webkitFullscreenElement)return null;
             const seen=new Set(),all=[];
             const add=v=>{if(v&&v.tagName==='VIDEO'&&!seen.has(v)){seen.add(v);all.push(v);}};
@@ -332,61 +360,6 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 null,
             ).toMutable(),
         )
-        bridgeClass.fields.add(
-            ImmutableField(
-                bridgeType,
-                "lastPortraitRotateMs",
-                "J",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                null,
-            ).toMutable(),
-        )
-
-        val shouldBlockExitMethod = ImmutableMethod(
-            bridgeType,
-            "shouldBlockExitFs",
-            emptyList(),
-            "Z",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-            null,
-            null,
-            ImmutableMethodImplementation(6, emptyList(), null, null),
-        ).toMutable()
-
-        shouldBlockExitMethod.addInstructions(
-            0,
-            """
-                sget-wide v0, $bridgeType->lastPortraitRotateMs:J
-                const-wide/16 v2, 0x0
-                cmp-long v4, v0, v2
-                if-lez v4, :allow_exit
-                invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
-                move-result-wide v2
-                sub-long/2addr v2, v0
-                const-wide/16 v0, 0x5dc
-                cmp-long v4, v2, v0
-                if-gez v4, :allow_exit
-                const/4 v0, 0x1
-                return v0
-                :allow_exit
-                const/4 v0, 0x0
-                return v0
-            """.trimIndent(),
-        )
-        bridgeClass.methods.add(shouldBlockExitMethod)
-
-        TabExitFullscreenFingerprint.methodOrNull?.addInstructions(
-            0,
-            """
-                invoke-static {}, $bridgeType->shouldBlockExitFs()Z
-                move-result v0
-                if-eqz v0, :allow_exit_fs
-                return-void
-                :allow_exit_fs
-            """.trimIndent(),
-        )
 
         val callbackHelperMethod = ImmutableMethod(
             bridgeType,
@@ -478,9 +451,6 @@ val autoFullscreenLandscapePatch = bytecodePatch(
                 iget v0, v0, Landroid/content/res/Configuration;->orientation:I
                 const/4 v1, 0x2
                 if-eq v0, v1, :is_landscape
-                invoke-static {}, Landroid/os/SystemClock;->uptimeMillis()J
-                move-result-wide v0
-                sput-wide v0, $bridgeType->lastPortraitRotateMs:J
                 const/4 v0, 0x0
                 sput-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
                 goto :end_auto_fs
