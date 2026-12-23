@@ -1,3 +1,9 @@
+## [1.0.42](https://github.com/smacur/Barepatch/compare/v1.0.41...v1.0.42) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Refactor fullscreen handling in AutoFullscreenLandscapePatch ([2154f8d](https://github.com/smacur/Barepatch/commit/2154f8d0ba6d234728dbdb80b4ca991835691871))
+
 ## [1.0.41](https://github.com/smacur/Barepatch/compare/v1.0.40...v1.0.41) (2026-12-23)
 
 ### 🐛 Bug Fixes
