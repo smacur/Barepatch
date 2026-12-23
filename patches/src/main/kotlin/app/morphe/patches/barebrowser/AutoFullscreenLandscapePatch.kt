@@ -200,40 +200,21 @@ val autoFullscreenLandscapePatch = bytecodePatch(
         val getActivityTabRef = tabGetterCounts.maxByOrNull { it.value }?.key
             ?: error("AutoFs: nie znaleziono getActivityTab() w ${activityClass.type}")
 
-        val keepFsHelper = """
-            const keepFs=w=>{
+        val injectMainWorldKeepFs = """
+            const injectKeep=d=>{
             try{
-            if(!w||w.__bareKeepFs2)return;
-            w.__bareKeepFs2=true;
-            let lastClick=0;
-            w.addEventListener('click',e=>{if(e&&e.isTrusted)lastClick=Date.now();},true);
-            const blockOrient=e=>{
-            const d=w.document;
-            if(d&&(d.fullscreenElement||d.webkitFullscreenElement)){
-            try{e.stopImmediatePropagation();}catch(_){}
-            }
-            };
-            w.addEventListener('orientationchange',blockOrient,true);
-            try{if(w.screen&&w.screen.orientation)w.screen.orientation.addEventListener('change',blockOrient,true);}catch(_){}
-            const wrapExit=orig=>typeof orig!=='function'?orig:function(){
-            if(Date.now()-lastClick>300)return Promise.resolve();
-            return orig.apply(this,arguments);
-            };
-            const P=w.Document&&w.Document.prototype;
-            if(P){
-            try{if(P.exitFullscreen)P.exitFullscreen=wrapExit(P.exitFullscreen);}catch(_){}
-            try{if(P.webkitExitFullscreen)P.webkitExitFullscreen=wrapExit(P.webkitExitFullscreen);}catch(_){}
-            }
-            const VP=w.HTMLVideoElement&&w.HTMLVideoElement.prototype;
-            if(VP){
-            try{if(VP.webkitExitFullscreen)VP.webkitExitFullscreen=wrapExit(VP.webkitExitFullscreen);}catch(_){}
-            }
+            if(!d||!d.documentElement||d.documentElement.dataset.bareKeepFs)return;
+            d.documentElement.dataset.bareKeepFs='1';
+            const sc=d.createElement('script');
+            sc.textContent=`(()=>{if(window.__bareKeepFsM)return;window.__bareKeepFsM=1;let lc=0;window.addEventListener('click',e=>{if(e&&e.isTrusted)lc=Date.now();},true);const bo=e=>{if(document.fullscreenElement||document.webkitFullscreenElement){try{e.stopImmediatePropagation();}catch(_){}}};window.addEventListener('orientationchange',bo,true);try{if(screen&&screen.orientation)screen.orientation.addEventListener('change',bo,true);}catch(_){}const w=o=>typeof o!=='function'?o:function(){if(Date.now()-lc>500)return Promise.resolve();return o.apply(this,arguments);};const P=Document.prototype;if(P.exitFullscreen)P.exitFullscreen=w(P.exitFullscreen);if(P.webkitExitFullscreen)P.webkitExitFullscreen=w(P.webkitExitFullscreen);const VP=HTMLVideoElement.prototype;if(VP.webkitExitFullscreen)VP.webkitExitFullscreen=w(VP.webkitExitFullscreen);})();`;
+            (d.head||d.documentElement).appendChild(sc);
+            sc.remove();
             }catch(_){}
             };
         """.lines().joinToString("") { it.trim() }
 
-        val probePlayingJs = keepFsHelper + """
-            keepFs(window);
+        val probePlayingJs = injectMainWorldKeepFs + """
+            injectKeep(document);
             if(document.fullscreenElement||document.webkitFullscreenElement)return null;
             const seen=new Set(),all=[];
             const add=v=>{if(v&&v.tagName==='VIDEO'&&!seen.has(v)){seen.add(v);all.push(v);}};
@@ -243,7 +224,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             try{for(const v of r.querySelectorAll('video'))add(v);}catch(e){}
             try{for(const el of r.querySelectorAll('*')){
             if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument){keepFs(el.contentWindow);walk(el.contentDocument);}}catch(e){}}
+            if(el.tagName==='IFRAME'){try{if(el.contentDocument){injectKeep(el.contentDocument);walk(el.contentDocument);}}catch(e){}}
             }}catch(e){}
             };
             walk(document);
@@ -251,9 +232,9 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             for(const v of all){
             if(v.paused||v.ended)continue;
             const doc=v.ownerDocument||document;
+            injectKeep(doc);
             if(doc.fullscreenElement||doc.webkitFullscreenElement)return null;
             const win=doc.defaultView||window;
-            keepFs(win);
             let st=null;try{st=win.getComputedStyle(v);}catch(e){}
             if(st&&(st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity)===0))continue;
             const r=v.getBoundingClientRect();
@@ -275,8 +256,8 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             return i;
         """.lines().joinToString("") { it.trim() }
 
-        val enterFsJs = keepFsHelper + """
-            keepFs(window);
+        val enterFsJs = injectMainWorldKeepFs + """
+            injectKeep(document);
             let v=bp.v;
             if(!v||!v.isConnected||v.paused||v.ended){
             const seen=new Set(),all=[];
@@ -287,7 +268,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             try{for(const x of r.querySelectorAll('video'))add(x);}catch(e){}
             try{for(const el of r.querySelectorAll('*')){
             if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument){keepFs(el.contentWindow);walk(el.contentDocument);}}catch(e){}}
+            if(el.tagName==='IFRAME'){try{if(el.contentDocument){injectKeep(el.contentDocument);walk(el.contentDocument);}}catch(e){}}
             }}catch(e){}
             };
             walk(document);
@@ -307,22 +288,18 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             if(!v)return null;
             bp.v=v;
             const doc=v.ownerDocument||document;
-            keepFs(doc.defaultView||window);
+            injectKeep(doc);
             if(doc.fullscreenElement||doc.webkitFullscreenElement)return true;
-            const vjsBox=v.closest&&v.closest('.video-js');
-            if(vjsBox){
-            const vjsBtn=vjsBox.querySelector('.vjs-fullscreen-control');
-            if(vjsBtn){try{vjsBtn.click();return true;}catch(e){}}
-            }
+            try{bp.hideControls(v);}catch(e){}
             const tryEl=el=>{
             if(!el)return Promise.reject();
             const fn=el.requestFullscreen||el.webkitRequestFullscreen;
             if(!fn)return Promise.reject();
-            try{const p=fn.call(el);return p&&typeof p.then==='function'?p:Promise.resolve();}catch(e){return Promise.reject(e);}
+            try{const p=fn.call(el,{navigationUI:'hide'});return p&&typeof p.then==='function'?p:Promise.resolve();}catch(e){return Promise.reject(e);}
             };
             const fallback=()=>{
             try{if(typeof v.webkitEnterFullscreen==='function'){v.webkitEnterFullscreen();return;}}catch(e){}
-            const c=(v.closest&&v.closest('#movie_player,.html5-video-player,.jwplayer,.plyr,[class*=player],[id*=player]'))||v.parentElement;
+            const c=(v.closest&&v.closest('.video-js,#movie_player,.html5-video-player,.jwplayer,.plyr,[class*=player],[id*=player]'))||v.parentElement;
             if(c&&c!==v)tryEl(c).catch(()=>{});
             };
             tryEl(v).catch(fallback);
