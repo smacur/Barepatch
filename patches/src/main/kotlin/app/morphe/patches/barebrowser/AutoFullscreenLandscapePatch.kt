@@ -205,25 +205,13 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             const w=window;
             if(!w.__bareKeepFs){
             w.__bareKeepFs=true;
-            const isPort=()=>{const t=w.screen&&w.screen.orientation&&w.screen.orientation.type;if(t)return t.indexOf('portrait')===0;return (w.innerHeight||0)>(w.innerWidth||0);};
-            let lastLand=true,blockUntil=0,lastTap=0;
-            w.__bareSetLand=()=>{lastLand=true;};
+            let lastTap=0;
             const markTap=e=>{if(e&&e.isTrusted)lastTap=Date.now();};
             w.addEventListener('pointerdown',markTap,true);
             w.addEventListener('touchstart',markTap,true);
             w.addEventListener('click',markTap,true);
-            const onOrient=()=>{
-            const p=isPort();
-            if(lastLand&&p&&(document.fullscreenElement||document.webkitFullscreenElement))blockUntil=Date.now()+2500;
-            lastLand=!p;
-            };
-            w.addEventListener('resize',onOrient,true);
-            w.addEventListener('orientationchange',onOrient,true);
-            try{if(w.screen&&w.screen.orientation)w.screen.orientation.addEventListener('change',onOrient,true);}catch(e){}
             const wrapExit=orig=>typeof orig!=='function'?orig:function(){
-            const now=Date.now();
-            if(lastLand&&isPort()){blockUntil=now+2500;lastLand=false;}
-            if(now<blockUntil&&(now-lastTap>600))return Promise.resolve();
+            if(Date.now()-lastTap>800)return Promise.resolve();
             return orig.apply(this,arguments);
             };
             const P=w.Document&&w.Document.prototype;
@@ -233,7 +221,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             }
             const VP=w.HTMLVideoElement&&w.HTMLVideoElement.prototype;
             if(VP&&VP.webkitExitFullscreen)VP.webkitExitFullscreen=wrapExit(VP.webkitExitFullscreen);
-            }else if(w.__bareSetLand){w.__bareSetLand();}
+            }
             }catch(e){}
             if(document.fullscreenElement||document.webkitFullscreenElement)return null;
             const seen=new Set(),all=[];
