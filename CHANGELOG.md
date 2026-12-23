@@ -1,3 +1,9 @@
+## [1.0.41](https://github.com/smacur/Barepatch/compare/v1.0.40...v1.0.41) (2026-12-23)
+
+### 🐛 Bug Fixes
+
+* Refactor click event tracking in AutoFullscreenLandscapePatch ([256667d](https://github.com/smacur/Barepatch/commit/256667d601a3a2dcd05f8447bab0d06c6eed44db))
+
 ## [1.0.40](https://github.com/smacur/Barepatch/compare/v1.0.39...v1.0.40) (2026-12-23)
 
 ### 🐛 Bug Fixes

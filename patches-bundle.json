@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-23T09:10:55",
-  "description": "## [1.0.40](https://github.com/smacur/Barepatch/compare/v1.0.39...v1.0.40) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* Refactor fullscreen handling in AutoFullscreenLandscapePatch ([18e7b87](https://github.com/smacur/Barepatch/commit/18e7b87c26f4a3d99e246d4b751c05afc20822dc))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.40/patches-1.0.40.mpp",
+  "created_at": "2026-12-23T09:21:07",
+  "description": "## [1.0.41](https://github.com/smacur/Barepatch/compare/v1.0.40...v1.0.41) (2026-12-23)\n\n### 🐛 Bug Fixes\n\n* Refactor click event tracking in AutoFullscreenLandscapePatch ([256667d](https://github.com/smacur/Barepatch/commit/256667d601a3a2dcd05f8447bab0d06c6eed44db))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.0.41/patches-1.0.41.mpp",
   "signature_download_url": "",
-  "version": "1.0.40"
+  "version": "1.0.41"
 }
