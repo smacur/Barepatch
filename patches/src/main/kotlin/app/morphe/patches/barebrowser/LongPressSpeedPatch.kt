@@ -8,8 +8,6 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutab
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -18,21 +16,7 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
-internal object ChromeTabbedOnConfigChangedFingerprint : Fingerprint(
-    definingClass = "Lorg/chromium/chrome/browser/ChromeTabbedActivity;",
-    returnType = "V",
-    parameters = listOf("Landroid/content/res/Configuration;"),
-    strings = listOf("ChromeTabbedActivity.performOnConfigurationChanged"),
-)
-
-internal object BarePlayerBridgeOnResultFingerprint : Fingerprint(
-    definingClass = "Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;",
-    name = "onResult",
-    returnType = "V",
-    parameters = listOf("Lorg/chromium/base/Callback;", "Ljava/lang/String;"),
-)
-
-internal object AutoFsControllerResolveFingerprint : Fingerprint(
+internal object LongPressControllerResolveFingerprint : Fingerprint(
     returnType = "V",
     parameters = listOf("D", "D", "D", "I"),
     strings = listOf(
@@ -40,114 +24,151 @@ internal object AutoFsControllerResolveFingerprint : Fingerprint(
     ),
 )
 
-private fun hasExactParams(method: Method, vararg expected: String): Boolean {
-    if (method.parameterTypes.size != expected.size) return false
-    for (i in expected.indices) {
-        if (method.parameterTypes[i].toString() != expected[i]) return false
-    }
-    return true
-}
+internal object LongPressPlayerViewResolveFingerprint : Fingerprint(
+    returnType = "Ljava/lang/String;",
+    parameters = listOf("D"),
+    strings = listOf("%d:%02d:%02d", "%d:%02d"),
+)
 
 @Suppress("unused")
-val autoFullscreenLandscapePatch = bytecodePatch(
-    name = "Auto fullscreen on landscape",
-    description = "Automatically enters fullscreen when rotating to landscape while a video is playing.",
+val longPressSpeedPatch = bytecodePatch(
+    name = "Long press for 2x-5x speed",
+    description = "Hold on Bare Browser fullscreen player for 2x speed and slide right to ramp up to 5x, release to restore.",
     default = false,
 ) {
     execute {
-        val activityClass = ChromeTabbedOnConfigChangedFingerprint.classDef
-        val bridgeClass = BarePlayerBridgeOnResultFingerprint.classDef
-        val bridgeType = bridgeClass.type
-
-        val bridgeEvalAllMethod = bridgeClass.methods.firstOrNull { method ->
-            (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
-                method.returnType == "V" &&
-                hasExactParams(
-                    method,
-                    "Lorg/chromium/content_public/browser/WebContents;",
-                    "Ljava/lang/String;",
-                    "Lorg/chromium/base/Callback;",
-                )
-        } ?: error("AutoFs: nie znaleziono bridgeEvalAllMethod w $bridgeType")
-
-        val bridgeEvalFrameMethod = bridgeClass.methods.firstOrNull { method ->
-            (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
-                method.returnType == "V" &&
-                hasExactParams(
-                    method,
-                    "Lorg/chromium/content_public/browser/WebContents;",
-                    "I",
-                    "Ljava/lang/String;",
-                    "Z",
-                    "Lorg/chromium/base/Callback;",
-                )
-        } ?: error("AutoFs: nie znaleziono bridgeEvalFrameMethod w $bridgeType")
-
-        val controllerClass = AutoFsControllerResolveFingerprint.classDef
+        val controllerClass = LongPressControllerResolveFingerprint.classDef
         val controllerType = controllerClass.type
-        val transformMethod = AutoFsControllerResolveFingerprint.method
+        val transformMethod = LongPressControllerResolveFingerprint.method
+        val playerViewClass = LongPressPlayerViewResolveFingerprint.classDef
+        val playerViewType = playerViewClass.type
 
-        val probeMethod = controllerClass.methods.firstOrNull { method ->
+        // 1. Wykryj GestureListener (ma onDown(MotionEvent)Z i pole typu playerViewType)
+        val gestureListenerFingerprint = object : Fingerprint(
+            name = "onDown",
+            returnType = "Z",
+            parameters = listOf("Landroid/view/MotionEvent;"),
+            custom = { _, classDef ->
+                classDef.fields.any { it.type == playerViewType }
+            },
+        ) {}
+        val gestureClass = gestureListenerFingerprint.classDef
+        val gestureType = gestureClass.type
+        val gestureViewField = gestureClass.fields.first { it.type == playerViewType }
+
+        // 2. Wykryj pola w PlayerView (controller, Handler, Runnable od chowania dymka, metody formatowania i dymka)
+        val controllerField = playerViewClass.fields.firstOrNull { it.type == controllerType }
+            ?: error("LongPressSpeed: nie znaleziono pola $controllerType w $playerViewType")
+        val handlerField = playerViewClass.fields.firstOrNull { it.type == "Landroid/os/Handler;" }
+
+        val showToastMethod = playerViewClass.methods.firstOrNull { method ->
+            (method.accessFlags and AccessFlags.STATIC.value) == 0 &&
+                method.returnType == "V" &&
+                method.parameterTypes.size == 1 &&
+                method.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                method.implementation?.instructions?.any { insn ->
+                    insn.opcode == Opcode.INVOKE_VIRTUAL &&
+                        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                            it.definingClass == "Landroid/os/Handler;" &&
+                                (it.name == "removeCallbacks" || it.name == "postDelayed")
+                        } == true
+                } == true
+        }
+
+        val hideToastRunnableField = showToastMethod?.implementation?.instructions
+            ?.filter { it.opcode == Opcode.IGET_OBJECT }
+            ?.mapNotNull { (it as? ReferenceInstruction)?.reference as? FieldReference }
+            ?.firstOrNull { ref ->
+                ref.definingClass == playerViewType &&
+                    ref.type != "Landroid/os/Handler;" &&
+                    ref.type != "Landroid/widget/TextView;" &&
+                    ref.type != controllerType
+            }
+
+        val formatSpeedMethod = playerViewClass.methods.firstOrNull { method ->
             (method.accessFlags and AccessFlags.STATIC.value) != 0 &&
-                hasExactParams(method, "Ljava/lang/String;", "Z") &&
-                method.returnType.startsWith("L") &&
-                method.returnType != "Ljava/lang/String;"
-        } ?: error("AutoFs: nie znaleziono probeMethod (String,Z) w $controllerType")
-        val probeResultType = probeMethod.returnType
+                method.returnType == "Ljava/lang/String;" &&
+                method.parameterTypes.size == 1 &&
+                method.parameterTypes[0].toString() == "D" &&
+                method.name != LongPressPlayerViewResolveFingerprint.method.name
+        }
 
-        var probeIntFieldName = "a"
-        var probeJsonFieldName = "b"
-        for (method in controllerClass.methods) {
-            val insns = method.implementation?.instructions ?: continue
-            for (insn in insns) {
-                if (insn.opcode == Opcode.IGET || insn.opcode == Opcode.IGET_OBJECT) {
-                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
-                    if (ref.definingClass == probeResultType) {
-                        if (ref.type == "I") probeIntFieldName = ref.name
-                        if (ref.type == "Lorg/json/JSONObject;") probeJsonFieldName = ref.name
+        // 3. Wykryj mechanizm wywołania JS bezpośrednio z transformMethod (c81.d)
+        val webContentsField = controllerClass.fields.firstOrNull {
+            it.type == "Lorg/chromium/content_public/browser/WebContents;"
+        } ?: error("LongPressSpeed: nie znaleziono pola WebContents w $controllerType")
+
+        var bridgeRef: MethodReference? = null
+        var jsWrapperRef: MethodReference? = null
+        var frameIdFieldName: String? = null
+        var noopCallbackCtor: MethodReference? = null
+
+        for (insn in transformMethod.instructions) {
+            when (insn.opcode) {
+                Opcode.INVOKE_STATIC -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    if (ref.definingClass == "Lorg/chromium/chrome/browser/bare/player/BarePlayerBridge;" &&
+                        ref.parameterTypes.size == 5 &&
+                        ref.parameterTypes[0].toString() == "Lorg/chromium/content_public/browser/WebContents;" &&
+                        ref.parameterTypes[1].toString() == "I" &&
+                        ref.parameterTypes[2].toString() == "Ljava/lang/String;" &&
+                        ref.parameterTypes[3].toString() == "Z" &&
+                        ref.parameterTypes[4].toString() == "Lorg/chromium/base/Callback;"
+                    ) {
+                        bridgeRef = ref
+                    } else if (ref.returnType == "Ljava/lang/String;" &&
+                        ref.parameterTypes.size == 1 &&
+                        ref.parameterTypes[0].toString() == "Ljava/lang/String;" &&
+                        !ref.definingClass.startsWith("Ljava/") &&
+                        !ref.definingClass.startsWith("Landroid/")
+                    ) {
+                        jsWrapperRef = ref
                     }
                 }
+                Opcode.IGET -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? FieldReference ?: continue
+                    if (ref.definingClass == controllerType && ref.type == "I") {
+                        frameIdFieldName = ref.name
+                    }
+                }
+                Opcode.INVOKE_DIRECT -> {
+                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                    val paramCount = ref.parameterTypes.size
+                    val singleParam = if (paramCount == 1) ref.parameterTypes[0].toString() else ""
+                    if (ref.name == "<init>" &&
+                        !ref.definingClass.startsWith("Ljava/") &&
+                        !ref.definingClass.startsWith("Landroid/") &&
+                        (paramCount == 0 || singleParam == "B" || singleParam == "I")
+                    ) {
+                        noopCallbackCtor = ref
+                    }
+                }
+                else -> Unit
             }
         }
 
-        var wrapJsRef: MethodReference? = null
-        for (insn in transformMethod.instructions) {
-            if (insn.opcode == Opcode.INVOKE_STATIC) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                if (ref.returnType == "Ljava/lang/String;" &&
-                    ref.parameterTypes.size == 1 &&
-                    ref.parameterTypes[0].toString() == "Ljava/lang/String;" &&
-                    !ref.definingClass.startsWith("Ljava/") &&
-                    !ref.definingClass.startsWith("Landroid/")
-                ) {
-                    wrapJsRef = ref
-                    break
-                }
-            }
-        }
-        val resolvedWrapJsRef = wrapJsRef
-            ?: error("AutoFs: nie znaleziono wrapJsRef w $controllerType->${transformMethod.name}")
-        val scriptsType = resolvedWrapJsRef.definingClass
-
-        var noopCallbackCtor: MethodReference? = null
-        for (insn in transformMethod.instructions) {
-            if (insn.opcode == Opcode.INVOKE_DIRECT) {
-                val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                val paramCount = ref.parameterTypes.size
-                val singleParam = if (paramCount == 1) ref.parameterTypes[0].toString() else ""
-                if (ref.name == "<init>" &&
-                    !ref.definingClass.startsWith("Ljava/") &&
-                    !ref.definingClass.startsWith("Landroid/") &&
-                    (paramCount == 0 || singleParam == "B" || singleParam == "I")
-                ) {
-                    noopCallbackCtor = ref
-                    break
-                }
-            }
-        }
+        val resolvedBridge = bridgeRef
+            ?: error("LongPressSpeed: nie znaleziono wywołania BarePlayerBridge w $controllerType->${transformMethod.name}")
+        val resolvedJsWrapper = jsWrapperRef
+            ?: error("LongPressSpeed: nie znaleziono jsWrapperRef (e81.a) w $controllerType->${transformMethod.name}")
+        val resolvedFrameId = frameIdFieldName
+            ?: controllerClass.fields.firstOrNull { it.type == "I" && (it.accessFlags and AccessFlags.STATIC.value) == 0 }?.name
+            ?: error("LongPressSpeed: nie znaleziono pola frameId (I) w $controllerType")
         val resolvedCallbackCtor = noopCallbackCtor
-            ?: error("AutoFs: nie znaleziono noopCallbackCtor w $controllerType->${transformMethod.name}")
+            ?: error("LongPressSpeed: nie znaleziono noopCallbackCtor w $controllerType->${transformMethod.name}")
 
+        // 4. Dodaj własne pola stanu do PlayerView
+        playerViewClass.fields.add(
+            ImmutableField(playerViewType, "lpActive", "Z", AccessFlags.PUBLIC.value, null, null, null).toMutable(),
+        )
+        playerViewClass.fields.add(
+            ImmutableField(playerViewType, "lpStartX", "F", AccessFlags.PUBLIC.value, null, null, null).toMutable(),
+        )
+        playerViewClass.fields.add(
+            ImmutableField(playerViewType, "lpStep", "I", AccessFlags.PUBLIC.value, null, null, null).toMutable(),
+        )
+
+        // 5. Dodaj wspólną metodę pomocniczą evalPlayerJs(controller, js)
         val noopCallbackType = resolvedCallbackCtor.definingClass
         val noopParamType = if (resolvedCallbackCtor.parameterTypes.size == 1) {
             resolvedCallbackCtor.parameterTypes[0].toString()
@@ -155,7 +176,7 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             null
         }
 
-        val createCallbackV4 = if (noopParamType != null) {
+        val callbackSmali = if (noopParamType != null) {
             """
                 new-instance v4, $noopCallbackType
                 const/4 v5, 0x0
@@ -168,203 +189,12 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             """.trimIndent()
         }
 
-        val createCallbackV2 = if (noopParamType != null) {
-            """
-                new-instance v2, $noopCallbackType
-                const/4 v3, 0x0
-                invoke-direct { v2, v3 }, $noopCallbackType-><init>($noopParamType)V
-            """.trimIndent()
-        } else {
-            """
-                new-instance v2, $noopCallbackType
-                invoke-direct { v2 }, $noopCallbackType-><init>()V
-            """.trimIndent()
-        }
-
-        val allowedTabReceivers = setOfNotNull(activityClass.type, activityClass.superclass)
-        val tabGetterCounts = mutableMapOf<MethodReference, Int>()
-        for (method in activityClass.methods) {
-            val insns = method.implementation?.instructions ?: continue
-            for (insn in insns) {
-                if (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
-                    val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference ?: continue
-                    if (ref.definingClass in allowedTabReceivers &&
-                        ref.parameterTypes.isEmpty() &&
-                        ref.returnType == "Lorg/chromium/chrome/browser/tab/Tab;"
-                    ) {
-                        tabGetterCounts[ref] = (tabGetterCounts[ref] ?: 0) + 1
-                    }
-                }
-            }
-        }
-        val getActivityTabRef = tabGetterCounts.maxByOrNull { it.value }?.key
-            ?: error("AutoFs: nie znaleziono getActivityTab() w ${activityClass.type}")
-
-        val keepFsHelper = """
-            const keepFs=w=>{
-            try{
-            if(!w||w.__bareKeepFs3)return;
-            w.__bareKeepFs3=true;
-            const noop=()=>Promise.resolve();
-            const P=w.Document&&w.Document.prototype;
-            if(P){
-            try{P.exitFullscreen=noop;}catch(_){}
-            try{P.webkitExitFullscreen=noop;}catch(_){}
-            }
-            const d=w.document;
-            if(d){
-            try{d.exitFullscreen=noop;}catch(_){}
-            try{d.webkitExitFullscreen=noop;}catch(_){}
-            }
-            const VP=w.HTMLVideoElement&&w.HTMLVideoElement.prototype;
-            if(VP){
-            try{VP.webkitExitFullscreen=noop;}catch(_){}
-            }
-            const bo=e=>{
-            const doc=w.document;
-            if(doc&&(doc.fullscreenElement||doc.webkitFullscreenElement)){
-            try{e.stopImmediatePropagation();}catch(_){}
-            }
-            };
-            w.addEventListener('orientationchange',bo,true);
-            try{if(w.screen&&w.screen.orientation)w.screen.orientation.addEventListener('change',bo,true);}catch(_){}
-            }catch(_){}
-            };
-        """.lines().joinToString("") { it.trim() }
-
-        val probePlayingJs = keepFsHelper + """
-            keepFs(window);
-            if(document.fullscreenElement||document.webkitFullscreenElement)return null;
-            const seen=new Set(),all=[];
-            const add=v=>{if(v&&v.tagName==='VIDEO'&&!seen.has(v)){seen.add(v);all.push(v);}};
-            try{for(const v of bp.all(document,[]))add(v);}catch(e){}
-            const walk=r=>{
-            if(!r)return;
-            try{for(const v of r.querySelectorAll('video'))add(v);}catch(e){}
-            try{for(const el of r.querySelectorAll('*')){
-            if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument){keepFs(el.contentWindow);walk(el.contentDocument);}}catch(e){}}
-            }}catch(e){}
-            };
-            walk(document);
-            let best=null,score=-1;
-            for(const v of all){
-            if(v.paused||v.ended)continue;
-            const doc=v.ownerDocument||document;
-            if(doc.fullscreenElement||doc.webkitFullscreenElement)return null;
-            const win=doc.defaultView||window;
-            keepFs(win);
-            let st=null;try{st=win.getComputedStyle(v);}catch(e){}
-            if(st&&(st.display==='none'||st.visibility==='hidden'||parseFloat(st.opacity)===0))continue;
-            const r=v.getBoundingClientRect();
-            const vw=win.innerWidth||1,vh=win.innerHeight||1;
-            const visArea=Math.max(0,Math.min(r.right,vw)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,vh)-Math.max(r.top,0));
-            const rawArea=(r.width*r.height)||((v.videoWidth||0)*(v.videoHeight||0))||0;
-            let bpArea=0;try{const x=bp.area(v);if(Number.isFinite(x))bpArea=x;}catch(e){}
-            let s=Math.min(Math.max(visArea,bpArea,rawArea*0.01),5e6)+1;
-            if(visArea>100)s+=5e6;
-            if(v.readyState>=2)s+=1e6;
-            if(!v.muted&&v.volume>0)s+=1e7;
-            if(s>score){score=s;best=v;}
-            }
-            if(!best)return null;
-            bp.v=best;
-            let i=null;try{i=bp.info(best);}catch(e){}
-            if(!i||typeof i!=='object')i={};
-            i.k='video';i.playing=true;i.a=Math.round(score);
-            return i;
-        """.lines().joinToString("") { it.trim() }
-
-        val enterFsJs = keepFsHelper + """
-            keepFs(window);
-            let v=bp.v;
-            if(!v||!v.isConnected||v.paused||v.ended){
-            const seen=new Set(),all=[];
-            const add=x=>{if(x&&x.tagName==='VIDEO'&&!seen.has(x)){seen.add(x);all.push(x);}};
-            try{for(const x of bp.all(document,[]))add(x);}catch(e){}
-            const walk=r=>{
-            if(!r)return;
-            try{for(const x of r.querySelectorAll('video'))add(x);}catch(e){}
-            try{for(const el of r.querySelectorAll('*')){
-            if(el.shadowRoot)walk(el.shadowRoot);
-            if(el.tagName==='IFRAME'){try{if(el.contentDocument){keepFs(el.contentWindow);walk(el.contentDocument);}}catch(e){}}
-            }}catch(e){}
-            };
-            walk(document);
-            let best=null,score=-1;
-            for(const x of all){
-            if(x.paused||x.ended)continue;
-            const r=x.getBoundingClientRect();
-            const vis=Math.max(0,Math.min(r.right,window.innerWidth||1)-Math.max(r.left,0))*Math.max(0,Math.min(r.bottom,window.innerHeight||1)-Math.max(r.top,0));
-            let s=Math.min(vis,5e6)+1;
-            if(vis>100)s+=5e6;
-            if(x.readyState>=2)s+=1e6;
-            if(!x.muted&&x.volume>0)s+=1e7;
-            if(s>score){score=s;best=x;}
-            }
-            v=best;
-            }
-            if(!v)return null;
-            bp.v=v;
-            const doc=v.ownerDocument||document;
-            keepFs(doc.defaultView||window);
-            if(doc.fullscreenElement||doc.webkitFullscreenElement)return true;
-            try{bp.hideControls(v);}catch(e){}
-            const tryEl=el=>{
-            if(!el)return Promise.reject();
-            const fn=el.requestFullscreen||el.webkitRequestFullscreen;
-            if(!fn)return Promise.reject();
-            try{const p=fn.call(el,{navigationUI:'hide'});return p&&typeof p.then==='function'?p:Promise.resolve();}catch(e){return Promise.reject(e);}
-            };
-            const fallback=()=>{
-            try{if(typeof v.webkitEnterFullscreen==='function'){v.webkitEnterFullscreen();return;}}catch(e){}
-            const c=(v.closest&&v.closest('.video-js,#movie_player,.html5-video-player,.jwplayer,.plyr,[class*=player],[id*=player]'))||v.parentElement;
-            if(c&&c!==v)tryEl(c).catch(()=>{});
-            };
-            tryEl(v).catch(fallback);
-            return true;
-        """.lines().joinToString("") { it.trim() }
-
-        bridgeClass.fields.add(
-            ImmutableField(
-                bridgeType,
-                "autoFsCb",
-                "Lorg/chromium/base/Callback;",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                null,
-            ).toMutable(),
-        )
-        bridgeClass.fields.add(
-            ImmutableField(
-                bridgeType,
-                "autoFsWc",
-                "Lorg/chromium/content_public/browser/WebContents;",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                null,
-            ).toMutable(),
-        )
-        bridgeClass.fields.add(
-            ImmutableField(
-                bridgeType,
-                "autoFsTriggeredInLandscape",
-                "Z",
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                null,
-            ).toMutable(),
-        )
-
-        val callbackHelperMethod = ImmutableMethod(
-            bridgeType,
-            "onAutoFsResult",
+        val evalJsMethod = ImmutableMethod(
+            gestureType,
+            "evalPlayerJs",
             listOf(
-                ImmutableMethodParameter("Lorg/chromium/base/Callback;", null, "cb"),
-                ImmutableMethodParameter("Ljava/lang/String;", null, "res"),
+                ImmutableMethodParameter(controllerType, null, "controller"),
+                ImmutableMethodParameter("Ljava/lang/String;", null, "js"),
             ),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
@@ -373,149 +203,259 @@ val autoFullscreenLandscapePatch = bytecodePatch(
             ImmutableMethodImplementation(8, emptyList(), null, null),
         ).toMutable()
 
-        callbackHelperMethod.addInstructions(
+        evalJsMethod.addInstructions(
             0,
             """
-                sget-object v0, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
-                if-eqz v0, :end_cb
-                if-ne p0, v0, :end_cb
-                const/4 v1, 0x0
-                sput-object v1, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
-                sget-object v0, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
-                sput-object v1, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
-                if-eqz v0, :end_cb
-                invoke-interface { v0 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
-                move-result v1
-                if-nez v1, :end_cb
-                if-eqz p1, :end_cb
-                const/4 v1, 0x1
-                invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
-                move-result-object v1
-                if-nez v1, :have_probe
-                const/4 v1, 0x0
-                invoke-static { p1, v1 }, $controllerType->${probeMethod.name}(Ljava/lang/String;Z)$probeResultType
-                move-result-object v1
-                if-eqz v1, :end_cb
-                :have_probe
-                iget-object v2, v1, $probeResultType->$probeJsonFieldName:Lorg/json/JSONObject;
-                if-eqz v2, :end_cb
-                const-string v3, "playing"
-                invoke-virtual { v2, v3 }, Lorg/json/JSONObject;->optBoolean(Ljava/lang/String;)Z
-                move-result v2
-                if-eqz v2, :end_cb
-                const/4 v5, 0x1
-                sput-boolean v5, $bridgeType->autoFsTriggeredInLandscape:Z
-                iget v1, v1, $probeResultType->$probeIntFieldName:I
-                const-string v2, "$enterFsJs"
-                invoke-static { v2 }, $scriptsType->${resolvedWrapJsRef.name}(Ljava/lang/String;)Ljava/lang/String;
+                if-eqz p0, :end_eval
+                iget-object v0, p0, $controllerType->${webContentsField.name}:Lorg/chromium/content_public/browser/WebContents;
+                if-eqz v0, :end_eval
+                iget v1, p0, $controllerType->$resolvedFrameId:I
+                invoke-static { p1 }, ${resolvedJsWrapper.definingClass}->${resolvedJsWrapper.name}(Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v2
-                const/4 v3, 0x1
-                $createCallbackV4
-                invoke-static { v0, v1, v2, v3, v4 }, $bridgeType->${bridgeEvalFrameMethod.name}(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
-                :end_cb
+                const/4 v3, 0x0
+                $callbackSmali
+                invoke-static { v0, v1, v2, v3, v4 }, ${resolvedBridge.definingClass}->${resolvedBridge.name}(Lorg/chromium/content_public/browser/WebContents;ILjava/lang/String;ZLorg/chromium/base/Callback;)V
+                :end_eval
                 return-void
             """.trimIndent(),
         )
 
-        bridgeClass.methods.add(callbackHelperMethod)
+        val start2xJs = """
+            const v=bp.v;if(!v)return null;
+            if(bp.lpRate==null){bp.origRate=v.playbackRate;bp.origDefRate=v.defaultPlaybackRate;}
+            bp.lpRate=2;v.defaultPlaybackRate=2;v.playbackRate=2;
+            if(!bp.lpHooked)bp.lpHooked=new WeakSet();
+            if(!bp.lpHooked.has(v)){bp.lpHooked.add(v);
+            v.addEventListener('ratechange',()=>{if(bp.lpRate!=null&&bp.v===v&&Math.abs(v.playbackRate-bp.lpRate)>0.01){v.defaultPlaybackRate=bp.lpRate;v.playbackRate=bp.lpRate;}});}
+            if(bp.lpTimer)clearInterval(bp.lpTimer);
+            bp.lpTimer=setInterval(()=>{const c=bp.v;if(!c||!c.isConnected||bp.lpRate==null){clearInterval(bp.lpTimer);bp.lpTimer=null;return;}
+            if(Math.abs(c.playbackRate-bp.lpRate)>0.01){c.defaultPlaybackRate=bp.lpRate;c.playbackRate=bp.lpRate;}},120);
+            return true;
+        """.lines().joinToString("") { it.trim() }
 
-        BarePlayerBridgeOnResultFingerprint.method.addInstructions(
-            0,
+        val stop2xJs = """
+            if(bp.lpTimer){clearInterval(bp.lpTimer);bp.lpTimer=null;}
+            bp.lpRate=null;
+            const v=bp.v;if(!v)return null;
+            const r=bp.origRate||1;
+            v.defaultPlaybackRate=bp.origDefRate||r;
+            v.playbackRate=r;
+            bp.origRate=null;bp.origDefRate=null;
+            return true;
+        """.lines().joinToString("") { it.trim() }
+
+        val show2xToastSmali = if (showToastMethod != null) {
             """
-                invoke-static/range { p0 .. p1 }, $bridgeType->onAutoFsResult(Lorg/chromium/base/Callback;Ljava/lang/String;)V
-            """.trimIndent(),
-        )
+                const-string v1, "2×"
+                invoke-virtual { v0, v1 }, $playerViewType->${showToastMethod.name}(Ljava/lang/String;)V
+            """.trimIndent()
+        } else {
+            ""
+        }
 
-        val helperMethod = ImmutableMethod(
-            activityClass.type,
-            "autoFullscreenOnLandscape",
-            emptyList(),
+        val cancelHideOnStartSmali = if (handlerField != null && hideToastRunnableField != null) {
+            """
+                iget-object v1, v0, $playerViewType->${handlerField.name}:Landroid/os/Handler;
+                if-eqz v1, :run_js
+                iget-object v2, v0, $playerViewType->${hideToastRunnableField.name}:${hideToastRunnableField.type}
+                if-eqz v2, :run_js
+                invoke-virtual { v1, v2 }, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+                :run_js
+            """.trimIndent()
+        } else {
+            ":run_js"
+        }
+
+        // 6. Dodaj onLongPress do GestureListener
+        val onLongPressMethod = ImmutableMethod(
+            gestureType,
+            "onLongPress",
+            listOf(ImmutableMethodParameter("Landroid/view/MotionEvent;", null, "motionEvent")),
             "V",
-            AccessFlags.PRIVATE.value,
+            AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
             null,
             null,
-            ImmutableMethodImplementation(8, emptyList(), null, null),
+            ImmutableMethodImplementation(6, emptyList(), null, null),
         ).toMutable()
 
-        helperMethod.addInstructions(
+        onLongPressMethod.addInstructions(
             0,
             """
-                invoke-virtual { p0 }, Landroid/content/Context;->getResources()Landroid/content/res/Resources;
-                move-result-object v0
-                if-eqz v0, :end_auto_fs
-                invoke-virtual { v0 }, Landroid/content/res/Resources;->getConfiguration()Landroid/content/res/Configuration;
-                move-result-object v0
-                if-eqz v0, :end_auto_fs
-                iget v0, v0, Landroid/content/res/Configuration;->orientation:I
-                const/4 v1, 0x2
-                if-eq v0, v1, :is_landscape
-                const/4 v0, 0x0
-                sput-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
-                goto :end_auto_fs
-                :is_landscape
-                sget-boolean v0, $bridgeType->autoFsTriggeredInLandscape:Z
-                if-nez v0, :end_auto_fs
-                invoke-virtual { p0 }, Landroid/app/Activity;->isInPictureInPictureMode()Z
-                move-result v0
-                if-nez v0, :end_auto_fs
-                invoke-virtual { p0 }, Landroid/app/Activity;->isInMultiWindowMode()Z
-                move-result v0
-                if-nez v0, :end_auto_fs
-                invoke-virtual { p0 }, ${getActivityTabRef.definingClass}->${getActivityTabRef.name}()Lorg/chromium/chrome/browser/tab/Tab;
-                move-result-object v0
-                if-eqz v0, :end_auto_fs
-                invoke-interface { v0 }, Lorg/chromium/chrome/browser/tab/Tab;->isDestroyed()Z
+                iget-object v0, p0, $gestureType->${gestureViewField.name}:$playerViewType
+                if-eqz v0, :end_long_press
+                iget-boolean v1, v0, $playerViewType->lpActive:Z
+                if-nez v1, :end_long_press
+                const/4 v1, 0x1
+                iput-boolean v1, v0, $playerViewType->lpActive:Z
+                invoke-virtual { p1 }, Landroid/view/MotionEvent;->getX()F
                 move-result v1
-                if-nez v1, :end_auto_fs
-                invoke-interface { v0 }, Lorg/chromium/chrome/browser/tab/Tab;->getWebContents()Lorg/chromium/content_public/browser/WebContents;
-                move-result-object v1
-                if-eqz v1, :end_auto_fs
-                invoke-interface { v1 }, Lorg/chromium/content_public/browser/WebContents;->isDestroyed()Z
-                move-result v0
-                if-nez v0, :end_auto_fs
-                $createCallbackV2
-                sput-object v2, $bridgeType->autoFsCb:Lorg/chromium/base/Callback;
-                sput-object v1, $bridgeType->autoFsWc:Lorg/chromium/content_public/browser/WebContents;
-                const-string v3, "$probePlayingJs"
-                invoke-static { v3 }, $scriptsType->${resolvedWrapJsRef.name}(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v3
-                invoke-static { v1, v3, v2 }, $bridgeType->${bridgeEvalAllMethod.name}(Lorg/chromium/content_public/browser/WebContents;Ljava/lang/String;Lorg/chromium/base/Callback;)V
-                :end_auto_fs
+                iput v1, v0, $playerViewType->lpStartX:F
+                const/4 v1, 0x4
+                iput v1, v0, $playerViewType->lpStep:I
+                const/4 v1, 0x0
+                invoke-virtual { v0, v1 }, Landroid/view/View;->performHapticFeedback(I)Z
+                $show2xToastSmali
+                $cancelHideOnStartSmali
+                iget-object v0, v0, $playerViewType->${controllerField.name}:$controllerType
+                const-string v1, "$start2xJs"
+                invoke-static { v0, v1 }, $gestureType->evalPlayerJs(${controllerType}Ljava/lang/String;)V
+                :end_long_press
                 return-void
             """.trimIndent(),
         )
 
-        activityClass.methods.add(helperMethod)
-
-        val configMethod = ChromeTabbedOnConfigChangedFingerprint.method
-        val configImpl = configMethod.implementation
-            ?: error("AutoFs: brak implementacji w ${activityClass.type}->${configMethod.name}")
-        val p0Reg = configImpl.registerCount - 2
-        val p0Written = configImpl.instructions.any { insn ->
-            insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == p0Reg
-        }
-        val returnIndices = configMethod.instructions
-            .withIndex()
-            .filter { it.value.opcode == Opcode.RETURN_VOID }
-            .map { it.index }
-            .asReversed()
-
-        if (!p0Written && returnIndices.isNotEmpty()) {
-            for (index in returnIndices) {
-                configMethod.addInstructions(
-                    index,
-                    """
-                        invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
-                    """.trimIndent(),
-                )
+        val formatAndShowSlideSmali = if (showToastMethod != null) {
+            if (formatSpeedMethod != null) {
+                """
+                    invoke-static { v2, v3 }, $playerViewType->${formatSpeedMethod.name}(D)Ljava/lang/String;
+                    move-result-object v1
+                    invoke-virtual { p0, v1 }, $playerViewType->${showToastMethod.name}(Ljava/lang/String;)V
+                """.trimIndent()
+            } else {
+                """
+                    new-instance v4, Ljava/lang/StringBuilder;
+                    invoke-direct { v4 }, Ljava/lang/StringBuilder;-><init>()V
+                    invoke-virtual { v4, v2, v3 }, Ljava/lang/StringBuilder;->append(D)Ljava/lang/StringBuilder;
+                    const-string v5, "×"
+                    invoke-virtual { v4, v5 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                    invoke-virtual { v4 }, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+                    move-result-object v1
+                    invoke-virtual { p0, v1 }, $playerViewType->${showToastMethod.name}(Ljava/lang/String;)V
+                """.trimIndent()
             }
         } else {
-            configMethod.addInstructions(
-                0,
-                """
-                    invoke-direct/range { p0 .. p0 }, ${activityClass.type}->autoFullscreenOnLandscape()V
-                """.trimIndent(),
-            )
+            ""
         }
+
+        val cancelHideOnSlideSmali = if (handlerField != null && hideToastRunnableField != null) {
+            """
+                iget-object v1, p0, $playerViewType->${handlerField.name}:Landroid/os/Handler;
+                if-eqz v1, :send_slide_js
+                iget-object v4, p0, $playerViewType->${hideToastRunnableField.name}:${hideToastRunnableField.type}
+                if-eqz v4, :send_slide_js
+                invoke-virtual { v1, v4 }, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+                :send_slide_js
+            """.trimIndent()
+        } else {
+            ":send_slide_js"
+        }
+
+        val postHideOnReleaseSmali = if (handlerField != null && hideToastRunnableField != null) {
+            """
+                iget-object v0, p0, $playerViewType->${handlerField.name}:Landroid/os/Handler;
+                if-eqz v0, :release_js
+                iget-object v1, p0, $playerViewType->${hideToastRunnableField.name}:${hideToastRunnableField.type}
+                if-eqz v1, :release_js
+                invoke-virtual { v0, v1 }, Landroid/os/Handler;->removeCallbacks(Ljava/lang/Runnable;)V
+                const-wide/16 v2, 0xfa
+                invoke-virtual { v0, v1, v2, v3 }, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
+                :release_js
+            """.trimIndent()
+        } else {
+            ":release_js"
+        }
+
+        // 7. Dodaj handle2xTouch do GestureListener
+        val handleTouchMethod = ImmutableMethod(
+            gestureType,
+            "handle2xTouch",
+            listOf(
+                ImmutableMethodParameter(playerViewType, null, "view"),
+                ImmutableMethodParameter("Landroid/view/MotionEvent;", null, "event"),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(10, emptyList(), null, null),
+        ).toMutable()
+
+        handleTouchMethod.addInstructions(
+            0,
+            """
+                iget-boolean v0, p0, $playerViewType->lpActive:Z
+                if-eqz v0, :end_touch
+                invoke-virtual { p1 }, Landroid/view/MotionEvent;->getActionMasked()I
+                move-result v0
+                const/4 v1, 0x1
+                if-eq v0, v1, :do_release
+                const/4 v1, 0x3
+                if-eq v0, v1, :do_release
+                const/4 v1, 0x5
+                if-eq v0, v1, :do_release
+                const/4 v1, 0x2
+                if-ne v0, v1, :end_touch
+                invoke-virtual { p1 }, Landroid/view/MotionEvent;->getX()F
+                move-result v0
+                iget v1, p0, $playerViewType->lpStartX:F
+                sub-float/2addr v0, v1
+                invoke-virtual { p0 }, Landroid/view/View;->getResources()Landroid/content/res/Resources;
+                move-result-object v1
+                invoke-virtual { v1 }, Landroid/content/res/Resources;->getDisplayMetrics()Landroid/util/DisplayMetrics;
+                move-result-object v1
+                iget v1, v1, Landroid/util/DisplayMetrics;->density:F
+                const v2, 0x42000000
+                mul-float/2addr v1, v2
+                div-float/2addr v0, v1
+                float-to-int v0, v0
+                add-int/lit8 v0, v0, 0x4
+                const/4 v1, 0x4
+                if-ge v0, v1, :check_max
+                move v0, v1
+                :check_max
+                const/16 v1, 0xa
+                if-le v0, v1, :check_changed
+                move v0, v1
+                :check_changed
+                iget v1, p0, $playerViewType->lpStep:I
+                if-eq v0, v1, :end_touch
+                iput v0, p0, $playerViewType->lpStep:I
+                int-to-double v2, v0
+                const-wide v4, 0x3fe0000000000000L
+                mul-double/2addr v2, v4
+                $formatAndShowSlideSmali
+                $cancelHideOnSlideSmali
+                iget-object v0, p0, $playerViewType->${controllerField.name}:$controllerType
+                new-instance v4, Ljava/lang/StringBuilder;
+                invoke-direct { v4 }, Ljava/lang/StringBuilder;-><init>()V
+                const-string v5, "const v=bp.v;if(!v)return null;const r="
+                invoke-virtual { v4, v5 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                invoke-virtual { v4, v2, v3 }, Ljava/lang/StringBuilder;->append(D)Ljava/lang/StringBuilder;
+                const-string v5, ";bp.lpRate=r;v.defaultPlaybackRate=r;v.playbackRate=r;return true;"
+                invoke-virtual { v4, v5 }, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+                invoke-virtual { v4 }, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+                move-result-object v1
+                invoke-static { v0, v1 }, $gestureType->evalPlayerJs(${controllerType}Ljava/lang/String;)V
+                return-void
+                :do_release
+                const/4 v0, 0x0
+                iput-boolean v0, p0, $playerViewType->lpActive:Z
+                $postHideOnReleaseSmali
+                iget-object v0, p0, $playerViewType->${controllerField.name}:$controllerType
+                const-string v1, "$stop2xJs"
+                invoke-static { v0, v1 }, $gestureType->evalPlayerJs(${controllerType}Ljava/lang/String;)V
+                :end_touch
+                return-void
+            """.trimIndent(),
+        )
+
+        gestureClass.methods.add(evalJsMethod)
+        gestureClass.methods.add(onLongPressMethod)
+        gestureClass.methods.add(handleTouchMethod)
+
+        // 8. Podepnij handle2xTouch na początek onTouchEvent w PlayerView
+        val onTouchMethod = playerViewClass.methods.firstOrNull { method ->
+            method.name == "onTouchEvent" &&
+                method.returnType == "Z" &&
+                method.parameterTypes.size == 1 &&
+                method.parameterTypes[0].toString() == "Landroid/view/MotionEvent;"
+        } ?: error("LongPressSpeed: nie znaleziono onTouchEvent(MotionEvent)Z w $playerViewType")
+
+        onTouchMethod.addInstructions(
+            0,
+            """
+                invoke-static/range { p0 .. p1 }, $gestureType->handle2xTouch(${playerViewType}Landroid/view/MotionEvent;)V
+            """.trimIndent(),
+        )
     }
 }
