@@ -1,3 +1,9 @@
+## [1.1.2](https://github.com/smacur/Barepatch/compare/v1.1.1...v1.1.2) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* Add method searching and lifecycle hooks for immersive mode ([654609b](https://github.com/smacur/Barepatch/commit/654609b6febabb36157090c23399a49c28ab80f4))
+
 ## [1.1.1](https://github.com/smacur/Barepatch/compare/v1.1.0...v1.1.1) (2026-12-23)
 
 ### 🐛 Bug Fixes
