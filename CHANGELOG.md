@@ -1,3 +1,9 @@
+## [1.1.3](https://github.com/smacur/Barepatch/compare/v1.1.2...v1.1.3) (2026-12-25)
+
+### 🐛 Bug Fixes
+
+* formatting in AlwaysImmersiveStatusBarPatch.kt ([321531a](https://github.com/smacur/Barepatch/commit/321531a8c4a7e6af140a4d49919561cb88ef2f68))
+
 ## [1.1.2](https://github.com/smacur/Barepatch/compare/v1.1.1...v1.1.2) (2026-12-25)
 
 ### 🐛 Bug Fixes
