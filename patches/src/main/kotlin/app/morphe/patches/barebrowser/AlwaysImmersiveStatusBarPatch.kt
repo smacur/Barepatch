@@ -71,19 +71,13 @@ val alwaysImmersiveStatusBarPatch = bytecodePatch(
         ): MutableMethod? {
             var currentType = startType
             while (currentType != null && currentType != "Ljava/lang/Object;") {
-                val cls = classes.firstOrNull { it.type == currentType } ?: break
-                val hasMethod = cls.methods.any {
+                val cls = runCatching { mutableClassDefBy(currentType) }.getOrNull() ?: break
+                val found = cls.methods.firstOrNull {
                     it.name == name &&
                         it.returnType == "V" &&
                         it.parameterTypes.map(CharSequence::toString) == params
                 }
-                if (hasMethod) {
-                    return mutableClassDefBy(cls).methods.first {
-                        it.name == name &&
-                            it.returnType == "V" &&
-                            it.parameterTypes.map(CharSequence::toString) == params
-                    }
-                }
+                if (found != null) return found
                 currentType = cls.superclass
             }
             return null
