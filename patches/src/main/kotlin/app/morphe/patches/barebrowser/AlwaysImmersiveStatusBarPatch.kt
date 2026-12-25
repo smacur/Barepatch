@@ -437,3 +437,4 @@ val alwaysImmersiveStatusBarPatch = bytecodePatch(
         }
     }
 }
+
