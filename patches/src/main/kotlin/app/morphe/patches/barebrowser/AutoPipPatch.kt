@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -185,6 +186,25 @@ val autoPipPatch = bytecodePatch(
                 } == true
         } ?: error("AutoPip: nie znaleziono hideMethod w $controllerType")
 
+        fun findMethodInHierarchy(
+            startType: String?,
+            name: String,
+            params: List<String>,
+        ): MutableMethod? {
+            var currentType = startType
+            while (currentType != null && currentType != "Ljava/lang/Object;") {
+                val cls = runCatching { mutableClassDefBy(currentType) }.getOrNull() ?: break
+                val found = cls.methods.firstOrNull {
+                    it.name == name &&
+                        it.returnType == "V" &&
+                        it.parameterTypes.map(CharSequence::toString) == params
+                }
+                if (found != null) return found
+                currentType = cls.superclass
+            }
+            return null
+        }
+
         // 1. Helper sprawdzający, czy wideo aktualnie gra (nie jest zapauzowane)
         val isPlayingHelper = ImmutableMethod(
             controllerType,
@@ -216,7 +236,7 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 2. Helper wymuszający setAutoEnterEnabled(false), żeby OS nie omijał shouldAttemptMethod
+        // 2. Helper wymuszający setAutoEnterEnabled(false), żeby OS nie wchodził w PiP na pauzie
         val disableAutoEnterHelper = ImmutableMethod(
             controllerType,
             "disableOsAutoPip",
@@ -248,10 +268,74 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        // 3. Helper wywoływany w onUserLeaveHint(): ręcznie wchodzi w PiP TYLKO gdy player jest otwarty i film gra
+        val onUserLeaveHelper = ImmutableMethod(
+            controllerType,
+            "onAutoPipUserLeaveHint",
+            listOf(ImmutableMethodParameter("Ljava/lang/Object;", null, "activity")),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(5, emptyList(), null, null),
+        ).toMutable()
+
+        onUserLeaveHelper.addInstructions(
+            0,
+            """
+                instance-of v0, p0, Landroid/app/Activity;
+                if-eqz v0, :end_leave_pip
+                check-cast p0, Landroid/app/Activity;
+                invoke-virtual { p0 }, Landroid/app/Activity;->isInPictureInPictureMode()Z
+                move-result v0
+                if-nez v0, :end_leave_pip
+                invoke-virtual { p0 }, Landroid/app/Activity;->isChangingConfigurations()Z
+                move-result v0
+                if-nez v0, :end_leave_pip
+                invoke-virtual { p0 }, Landroid/app/Activity;->isFinishing()Z
+                move-result v0
+                if-nez v0, :end_leave_pip
+                sget-object v0, $controllerType->${weakMapField.name}:Ljava/util/WeakHashMap;
+                invoke-virtual { v0, p0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v0
+                if-eqz v0, :end_leave_pip
+                check-cast v0, $controllerType
+                iget-object v0, v0, $controllerType->${playerViewField.name}:$playerViewType
+                if-eqz v0, :end_leave_pip
+                invoke-static { p0 }, $controllerType->isAutoPipPlaying(Landroid/app/Activity;)Z
+                move-result v0
+                if-eqz v0, :end_leave_pip
+                new-instance v0, Landroid/app/PictureInPictureParams${'$'}Builder;
+                invoke-direct { v0 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
+                invoke-virtual { v0 }, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
+                move-result-object v0
+                invoke-virtual { p0, v0 }, Landroid/app/Activity;->enterPictureInPictureMode(Landroid/app/PictureInPictureParams;)Z
+                :end_leave_pip
+                return-void
+            """.trimIndent(),
+        )
+
         controllerClass.methods.add(isPlayingHelper)
         controllerClass.methods.add(disableAutoEnterHelper)
+        controllerClass.methods.add(onUserLeaveHelper)
 
-        // 3. shouldAttemptMethod: jedyna bramka wejścia w PiP — wpuszcza tylko, gdy film gra
+        // 4. Podepnij onAutoPipUserLeaveHint pod onUserLeaveHint() w ChromeTabbedActivity / ChromeActivity
+        val userLeaveMethod = findMethodInHierarchy(
+            "Lorg/chromium/chrome/browser/ChromeTabbedActivity;",
+            "onUserLeaveHint",
+            emptyList(),
+        ) ?: findMethodInHierarchy(
+            pipActivityField.type,
+            "onUserLeaveHint",
+            emptyList(),
+        ) ?: error("AutoPip: nie znaleziono onUserLeaveHint() w hierarchii Activity")
+
+        userLeaveMethod.addInstructions(
+            0,
+            "invoke-static/range { p0 .. p0 }, $controllerType->onAutoPipUserLeaveHint(Ljava/lang/Object;)V",
+        )
+
+        // 5. shouldAttemptMethod: wpuszcza tylko, gdy film gra
         shouldAttemptMethod.addInstructions(
             0,
             """
@@ -290,7 +374,7 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 4. Wyłącz systemowe auto-enter przy otwarciu playera (PiP obsłuży onUserLeaveHint + shouldAttemptMethod)
+        // 6. Wyłącz systemowe auto-enter przy otwarciu playera
         playerReadyMethod.addInstructions(
             0,
             """
@@ -299,7 +383,7 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 5. Wyłącz systemowe auto-enter również po każdej aktualizacji parametrów PiP w Chromium
+        // 7. Wyłącz systemowe auto-enter również po każdej aktualizacji parametrów PiP w Chromium
         val pipUpdateImpl = pipUpdateMethod.implementation
         val pipP0Reg = if (pipUpdateImpl != null) pipUpdateImpl.registerCount - 1 else -1
         val pipP0Written = pipUpdateImpl?.instructions?.any { insn ->
@@ -323,7 +407,7 @@ val autoPipPatch = bytecodePatch(
             }
         }
 
-        // 6. Wyłącz auto-enter przy zamknięciu playera
+        // 8. Wyłącz auto-enter przy zamknięciu playera
         hideMethod.addInstructions(
             0,
             """
