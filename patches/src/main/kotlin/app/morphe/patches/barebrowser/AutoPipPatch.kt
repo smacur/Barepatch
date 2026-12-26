@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
@@ -18,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableField
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
@@ -205,7 +207,97 @@ val autoPipPatch = bytecodePatch(
             return null
         }
 
-        // 1. Helper sprawdzający, czy wideo aktualnie gra (nie jest zapauzowane)
+        // 1. Statyczne pole przechowujące dokładny stan Play/Pause z Chromium MediaSessionImpl
+        controllerClass.fields.add(
+            ImmutableField(
+                controllerType,
+                "autoPipMediaPlaying",
+                "Z",
+                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value or AccessFlags.VOLATILE.value,
+                null,
+                null,
+                null,
+            ).toMutable(),
+        )
+
+        // 2. Helpery aktualizujące stan Play/Pause z MediaSessionImpl
+        val onMediaStateHelper = ImmutableMethod(
+            controllerType,
+            "onAutoPipMediaState",
+            listOf(
+                ImmutableMethodParameter("Z", null, "isControllable"),
+                ImmutableMethodParameter("Z", null, "isSuspended"),
+            ),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(3, emptyList(), null, null),
+        ).toMutable()
+
+        onMediaStateHelper.addInstructions(
+            0,
+            """
+                if-eqz p0, :set_paused
+                if-nez p1, :set_paused
+                const/4 v0, 0x1
+                goto :store_state
+                :set_paused
+                const/4 v0, 0x0
+                :store_state
+                sput-boolean v0, $controllerType->autoPipMediaPlaying:Z
+                return-void
+            """.trimIndent(),
+        )
+
+        val onMediaDestroyedHelper = ImmutableMethod(
+            controllerType,
+            "onAutoPipMediaDestroyed",
+            emptyList(),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(1, emptyList(), null, null),
+        ).toMutable()
+
+        onMediaDestroyedHelper.addInstructions(
+            0,
+            """
+                const/4 v0, 0x0
+                sput-boolean v0, $controllerType->autoPipMediaPlaying:Z
+                return-void
+            """.trimIndent(),
+        )
+
+        // 3. Podepnij pod Chromium MediaSessionImpl (@CalledByNative — nieobfuskowane)
+        val mediaSessionClass = runCatching {
+            mutableClassDefBy("Lorg/chromium/content/browser/MediaSessionImpl;")
+        }.getOrNull()
+
+        val mediaStateChangedMethod = mediaSessionClass?.methods?.firstOrNull {
+            it.name == "mediaSessionStateChanged" &&
+                it.returnType == "V" &&
+                it.parameterTypes.map(CharSequence::toString) == listOf("Z", "Z")
+        }
+
+        val mediaSessionHooked = mediaStateChangedMethod != null
+        if (mediaStateChangedMethod != null) {
+            mediaStateChangedMethod.addInstructions(
+                0,
+                "invoke-static/range { p1 .. p2 }, $controllerType->onAutoPipMediaState(ZZ)V",
+            )
+            mediaSessionClass.methods.firstOrNull {
+                it.name == "mediaSessionDestroyed" &&
+                    it.returnType == "V" &&
+                    it.parameterTypes.isEmpty()
+            }?.addInstructions(
+                0,
+                "invoke-static {}, $controllerType->onAutoPipMediaDestroyed()V",
+            )
+        }
+
+        // 4. Helper sprawdzający, czy wideo aktualnie gra (bez opóźnienia AudioManager)
         val isPlayingHelper = ImmutableMethod(
             controllerType,
             "isAutoPipPlaying",
@@ -217,26 +309,36 @@ val autoPipPatch = bytecodePatch(
             ImmutableMethodImplementation(3, emptyList(), null, null),
         ).toMutable()
 
-        isPlayingHelper.addInstructions(
-            0,
-            """
-                if-eqz p0, :ret_not_playing
-                const-string v0, "audio"
-                invoke-virtual { p0, v0 }, Landroid/app/Activity;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
-                move-result-object v0
-                instance-of v1, v0, Landroid/media/AudioManager;
-                if-eqz v1, :ret_not_playing
-                check-cast v0, Landroid/media/AudioManager;
-                invoke-virtual { v0 }, Landroid/media/AudioManager;->isMusicActive()Z
-                move-result v0
-                return v0
-                :ret_not_playing
-                const/4 v0, 0x0
-                return v0
-            """.trimIndent(),
-        )
+        if (mediaSessionHooked) {
+            isPlayingHelper.addInstructions(
+                0,
+                """
+                    sget-boolean v0, $controllerType->autoPipMediaPlaying:Z
+                    return v0
+                """.trimIndent(),
+            )
+        } else {
+            isPlayingHelper.addInstructions(
+                0,
+                """
+                    if-eqz p0, :ret_not_playing
+                    const-string v0, "audio"
+                    invoke-virtual { p0, v0 }, Landroid/app/Activity;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+                    move-result-object v0
+                    instance-of v1, v0, Landroid/media/AudioManager;
+                    if-eqz v1, :ret_not_playing
+                    check-cast v0, Landroid/media/AudioManager;
+                    invoke-virtual { v0 }, Landroid/media/AudioManager;->isMusicActive()Z
+                    move-result v0
+                    return v0
+                    :ret_not_playing
+                    const/4 v0, 0x0
+                    return v0
+                """.trimIndent(),
+            )
+        }
 
-        // 2. Helper wymuszający setAutoEnterEnabled(false), żeby OS nie wchodził w PiP na pauzie
+        // 5. Helper wymuszający setAutoEnterEnabled(false), żeby OS nie wchodził w PiP na pauzie
         val disableAutoEnterHelper = ImmutableMethod(
             controllerType,
             "disableOsAutoPip",
@@ -268,7 +370,7 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 3. Helper wywoływany w onUserLeaveHint(): ręcznie wchodzi w PiP TYLKO gdy player jest otwarty i film gra
+        // 6. Helper wywoływany w onUserLeaveHint(): ręcznie wchodzi w PiP TYLKO gdy player jest otwarty i film gra
         val onUserLeaveHelper = ImmutableMethod(
             controllerType,
             "onAutoPipUserLeaveHint",
@@ -315,11 +417,13 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        controllerClass.methods.add(onMediaStateHelper)
+        controllerClass.methods.add(onMediaDestroyedHelper)
         controllerClass.methods.add(isPlayingHelper)
         controllerClass.methods.add(disableAutoEnterHelper)
         controllerClass.methods.add(onUserLeaveHelper)
 
-        // 4. Podepnij onAutoPipUserLeaveHint pod onUserLeaveHint() w ChromeTabbedActivity / ChromeActivity
+        // 7. Podepnij onAutoPipUserLeaveHint pod onUserLeaveHint() w ChromeTabbedActivity / ChromeActivity
         val userLeaveMethod = findMethodInHierarchy(
             "Lorg/chromium/chrome/browser/ChromeTabbedActivity;",
             "onUserLeaveHint",
@@ -335,7 +439,7 @@ val autoPipPatch = bytecodePatch(
             "invoke-static/range { p0 .. p0 }, $controllerType->onAutoPipUserLeaveHint(Ljava/lang/Object;)V",
         )
 
-        // 5. shouldAttemptMethod: wpuszcza tylko, gdy film gra
+        // 8. shouldAttemptMethod: wpuszcza tylko, gdy film gra
         shouldAttemptMethod.addInstructions(
             0,
             """
@@ -374,7 +478,7 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 6. Wyłącz systemowe auto-enter przy otwarciu playera
+        // 9. Wyłącz systemowe auto-enter przy otwarciu playera
         playerReadyMethod.addInstructions(
             0,
             """
@@ -383,7 +487,7 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 7. Wyłącz systemowe auto-enter również po każdej aktualizacji parametrów PiP w Chromium
+        // 10. Wyłącz systemowe auto-enter również po każdej aktualizacji parametrów PiP w Chromium
         val pipUpdateImpl = pipUpdateMethod.implementation
         val pipP0Reg = if (pipUpdateImpl != null) pipUpdateImpl.registerCount - 1 else -1
         val pipP0Written = pipUpdateImpl?.instructions?.any { insn ->
@@ -407,7 +511,7 @@ val autoPipPatch = bytecodePatch(
             }
         }
 
-        // 8. Wyłącz auto-enter przy zamknięciu playera
+        // 11. Wyłącz auto-enter przy zamknięciu playera
         hideMethod.addInstructions(
             0,
             """
