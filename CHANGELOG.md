@@ -1,3 +1,9 @@
+## [1.1.5](https://github.com/smacur/Barepatch/compare/v1.1.4...v1.1.5) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Refactor AutoPipPatch to disable OS auto-enter ([165ed42](https://github.com/smacur/Barepatch/commit/165ed42f9743e3db1720389c1985d3faf2ef45b2))
+
 ## [1.1.4](https://github.com/smacur/Barepatch/compare/v1.1.3...v1.1.4) (2026-12-26)
 
 ### 🐛 Bug Fixes
