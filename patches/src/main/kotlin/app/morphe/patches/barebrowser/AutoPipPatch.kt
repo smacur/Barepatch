@@ -216,52 +216,42 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 2. Helper synchronizujący setAutoEnterEnabled(true/false) z aktualnym stanem odtwarzania
-        val syncPipParamsHelper = ImmutableMethod(
+        // 2. Helper wymuszający setAutoEnterEnabled(false), żeby OS nie omijał shouldAttemptMethod
+        val disableAutoEnterHelper = ImmutableMethod(
             controllerType,
-            "syncAutoPipParams",
+            "disableOsAutoPip",
             listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, "activity")),
             "V",
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
-            ImmutableMethodImplementation(4, emptyList(), null, null),
+            ImmutableMethodImplementation(3, emptyList(), null, null),
         ).toMutable()
 
-        syncPipParamsHelper.addInstructions(
+        disableAutoEnterHelper.addInstructions(
             0,
             """
-                if-eqz p0, :end_sync_pip
+                if-eqz p0, :end_disable_pip
                 sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
                 const/16 v1, 0x1f
-                if-lt v0, v1, :end_sync_pip
-                sget-object v0, $controllerType->${weakMapField.name}:Ljava/util/WeakHashMap;
-                invoke-virtual { v0, p0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
-                move-result-object v0
+                if-lt v0, v1, :end_disable_pip
+                new-instance v0, Landroid/app/PictureInPictureParams${'$'}Builder;
+                invoke-direct { v0 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
                 const/4 v1, 0x0
-                if-eqz v0, :apply_sync_pip
-                check-cast v0, $controllerType
-                iget-object v0, v0, $controllerType->${playerViewField.name}:$playerViewType
-                if-eqz v0, :apply_sync_pip
-                invoke-static { p0 }, $controllerType->isAutoPipPlaying(Landroid/app/Activity;)Z
-                move-result v1
-                :apply_sync_pip
-                new-instance v2, Landroid/app/PictureInPictureParams${'$'}Builder;
-                invoke-direct { v2 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
-                invoke-virtual { v2, v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;->setAutoEnterEnabled(Z)Landroid/app/PictureInPictureParams${'$'}Builder;
-                move-result-object v2
-                invoke-virtual { v2 }, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
-                move-result-object v2
-                invoke-virtual { p0, v2 }, Landroid/app/Activity;->setPictureInPictureParams(Landroid/app/PictureInPictureParams;)V
-                :end_sync_pip
+                invoke-virtual { v0, v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;->setAutoEnterEnabled(Z)Landroid/app/PictureInPictureParams${'$'}Builder;
+                move-result-object v0
+                invoke-virtual { v0 }, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
+                move-result-object v0
+                invoke-virtual { p0, v0 }, Landroid/app/Activity;->setPictureInPictureParams(Landroid/app/PictureInPictureParams;)V
+                :end_disable_pip
                 return-void
             """.trimIndent(),
         )
 
         controllerClass.methods.add(isPlayingHelper)
-        controllerClass.methods.add(syncPipParamsHelper)
+        controllerClass.methods.add(disableAutoEnterHelper)
 
-        // 3. shouldAttemptMethod: pozwól na PiP tylko jeśli film aktualnie gra
+        // 3. shouldAttemptMethod: jedyna bramka wejścia w PiP — wpuszcza tylko, gdy film gra
         shouldAttemptMethod.addInstructions(
             0,
             """
@@ -300,16 +290,16 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
-        // 4. Synchronizuj Auto PiP przy otwarciu playera (włączy się tylko gdy film gra)
+        // 4. Wyłącz systemowe auto-enter przy otwarciu playera (PiP obsłuży onUserLeaveHint + shouldAttemptMethod)
         playerReadyMethod.addInstructions(
             0,
             """
                 iget-object v0, p0, $playerViewType->${playerViewActivityField.name}:${playerViewActivityField.type}
-                invoke-static { v0 }, $controllerType->syncAutoPipParams(Landroid/app/Activity;)V
+                invoke-static { v0 }, $controllerType->disableOsAutoPip(Landroid/app/Activity;)V
             """.trimIndent(),
         )
 
-        // 5. Synchronizuj Auto PiP przy każdej zmianie stanu play/pause w Chromium
+        // 5. Wyłącz systemowe auto-enter również po każdej aktualizacji parametrów PiP w Chromium
         val pipUpdateImpl = pipUpdateMethod.implementation
         val pipP0Reg = if (pipUpdateImpl != null) pipUpdateImpl.registerCount - 1 else -1
         val pipP0Written = pipUpdateImpl?.instructions?.any { insn ->
@@ -327,28 +317,20 @@ val autoPipPatch = bytecodePatch(
                     index,
                     """
                         iget-object v0, p0, ${pipActivityField.definingClass}->${pipActivityField.name}:${pipActivityField.type}
-                        invoke-static { v0 }, $controllerType->syncAutoPipParams(Landroid/app/Activity;)V
+                        invoke-static { v0 }, $controllerType->disableOsAutoPip(Landroid/app/Activity;)V
                     """.trimIndent(),
                 )
             }
         }
 
-        // 6. Wyłącz Auto PiP przy zamknięciu playera
+        // 6. Wyłącz auto-enter przy zamknięciu playera
         hideMethod.addInstructions(
             0,
             """
                 iget-object v0, p0, $controllerType->${playerViewField.name}:$playerViewType
                 if-eqz v0, :skip_pip_off
                 iget-object v0, p0, $controllerType->${controllerActivityField.name}:${controllerActivityField.type}
-                if-eqz v0, :skip_pip_off
-                new-instance v1, Landroid/app/PictureInPictureParams${'$'}Builder;
-                invoke-direct { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
-                const/4 v2, 0x0
-                invoke-virtual { v1, v2 }, Landroid/app/PictureInPictureParams${'$'}Builder;->setAutoEnterEnabled(Z)Landroid/app/PictureInPictureParams${'$'}Builder;
-                move-result-object v1
-                invoke-virtual { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
-                move-result-object v1
-                invoke-virtual { v0, v1 }, Landroid/app/Activity;->setPictureInPictureParams(Landroid/app/PictureInPictureParams;)V
+                invoke-static { v0 }, $controllerType->disableOsAutoPip(Landroid/app/Activity;)V
                 :skip_pip_off
                 nop
             """.trimIndent(),
