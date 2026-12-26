@@ -1,3 +1,9 @@
+## [1.1.4](https://github.com/smacur/Barepatch/compare/v1.1.3...v1.1.4) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Enhance autoPipPatch with playback checks and sync ([5a27d95](https://github.com/smacur/Barepatch/commit/5a27d9577a220002af52df7209566cd3c6dcffba))
+
 ## [1.1.3](https://github.com/smacur/Barepatch/compare/v1.1.2...v1.1.3) (2026-12-25)
 
 ### 🐛 Bug Fixes
