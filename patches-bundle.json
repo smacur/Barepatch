@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T14:40:38",
-  "description": "## [1.1.5](https://github.com/smacur/Barepatch/compare/v1.1.4...v1.1.5) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* Refactor AutoPipPatch to disable OS auto-enter ([165ed42](https://github.com/smacur/Barepatch/commit/165ed42f9743e3db1720389c1985d3faf2ef45b2))",
-  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.1.5/patches-1.1.5.mpp",
+  "created_at": "2026-12-26T14:46:42",
+  "description": "## [1.1.6](https://github.com/smacur/Barepatch/compare/v1.1.5...v1.1.6) (2026-12-26)\n\n### 🐛 Bug Fixes\n\n* Add methods for Picture-in-Picture functionality ([b878373](https://github.com/smacur/Barepatch/commit/b878373014bb2bca5aa329de87a7e43e0f99b146))",
+  "download_url": "https://github.com/smacur/Barepatch/releases/download/v1.1.6/patches-1.1.6.mpp",
   "signature_download_url": "",
-  "version": "1.1.5"
+  "version": "1.1.6"
 }

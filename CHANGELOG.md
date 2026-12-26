@@ -1,3 +1,9 @@
+## [1.1.6](https://github.com/smacur/Barepatch/compare/v1.1.5...v1.1.6) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Add methods for Picture-in-Picture functionality ([b878373](https://github.com/smacur/Barepatch/commit/b878373014bb2bca5aa329de87a7e43e0f99b146))
+
 ## [1.1.5](https://github.com/smacur/Barepatch/compare/v1.1.4...v1.1.5) (2026-12-26)
 
 ### 🐛 Bug Fixes
