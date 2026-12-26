@@ -1,3 +1,9 @@
+## [1.1.7](https://github.com/smacur/Barepatch/compare/v1.1.6...v1.1.7) (2026-12-26)
+
+### 🐛 Bug Fixes
+
+* Add autoPipMediaPlaying field and related methods ([a3fcc82](https://github.com/smacur/Barepatch/commit/a3fcc8211eb76874ac04623719c6839119466954))
+
 ## [1.1.6](https://github.com/smacur/Barepatch/compare/v1.1.5...v1.1.6) (2026-12-26)
 
 ### 🐛 Bug Fixes
