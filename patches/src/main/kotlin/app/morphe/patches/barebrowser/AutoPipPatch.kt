@@ -4,6 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Field
@@ -16,6 +17,9 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.WideLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 internal object PipControllerResolveFingerprint : Fingerprint(
     returnType = "V",
@@ -96,7 +100,7 @@ private fun findActivityField(
 @Suppress("unused")
 val autoPipPatch = bytecodePatch(
     name = "Auto PiP in fullscreen player",
-    description = "Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player.",
+    description = "Automatically enters Picture-in-Picture when leaving Bare Browser from its fullscreen video player (only while playing).",
     default = false,
 ) {
     execute {
@@ -181,6 +185,83 @@ val autoPipPatch = bytecodePatch(
                 } == true
         } ?: error("AutoPip: nie znaleziono hideMethod w $controllerType")
 
+        // 1. Helper sprawdzający, czy wideo aktualnie gra (nie jest zapauzowane)
+        val isPlayingHelper = ImmutableMethod(
+            controllerType,
+            "isAutoPipPlaying",
+            listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, "activity")),
+            "Z",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(3, emptyList(), null, null),
+        ).toMutable()
+
+        isPlayingHelper.addInstructions(
+            0,
+            """
+                if-eqz p0, :ret_not_playing
+                const-string v0, "audio"
+                invoke-virtual { p0, v0 }, Landroid/app/Activity;->getSystemService(Ljava/lang/String;)Ljava/lang/Object;
+                move-result-object v0
+                instance-of v1, v0, Landroid/media/AudioManager;
+                if-eqz v1, :ret_not_playing
+                check-cast v0, Landroid/media/AudioManager;
+                invoke-virtual { v0 }, Landroid/media/AudioManager;->isMusicActive()Z
+                move-result v0
+                return v0
+                :ret_not_playing
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(),
+        )
+
+        // 2. Helper synchronizujący setAutoEnterEnabled(true/false) z aktualnym stanem odtwarzania
+        val syncPipParamsHelper = ImmutableMethod(
+            controllerType,
+            "syncAutoPipParams",
+            listOf(ImmutableMethodParameter("Landroid/app/Activity;", null, "activity")),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            ImmutableMethodImplementation(4, emptyList(), null, null),
+        ).toMutable()
+
+        syncPipParamsHelper.addInstructions(
+            0,
+            """
+                if-eqz p0, :end_sync_pip
+                sget v0, Landroid/os/Build${'$'}VERSION;->SDK_INT:I
+                const/16 v1, 0x1f
+                if-lt v0, v1, :end_sync_pip
+                sget-object v0, $controllerType->${weakMapField.name}:Ljava/util/WeakHashMap;
+                invoke-virtual { v0, p0 }, Ljava/util/WeakHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v0
+                const/4 v1, 0x0
+                if-eqz v0, :apply_sync_pip
+                check-cast v0, $controllerType
+                iget-object v0, v0, $controllerType->${playerViewField.name}:$playerViewType
+                if-eqz v0, :apply_sync_pip
+                invoke-static { p0 }, $controllerType->isAutoPipPlaying(Landroid/app/Activity;)Z
+                move-result v1
+                :apply_sync_pip
+                new-instance v2, Landroid/app/PictureInPictureParams${'$'}Builder;
+                invoke-direct { v2 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
+                invoke-virtual { v2, v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;->setAutoEnterEnabled(Z)Landroid/app/PictureInPictureParams${'$'}Builder;
+                move-result-object v2
+                invoke-virtual { v2 }, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
+                move-result-object v2
+                invoke-virtual { p0, v2 }, Landroid/app/Activity;->setPictureInPictureParams(Landroid/app/PictureInPictureParams;)V
+                :end_sync_pip
+                return-void
+            """.trimIndent(),
+        )
+
+        controllerClass.methods.add(isPlayingHelper)
+        controllerClass.methods.add(syncPipParamsHelper)
+
+        // 3. shouldAttemptMethod: pozwól na PiP tylko jeśli film aktualnie gra
         shouldAttemptMethod.addInstructions(
             0,
             """
@@ -206,6 +287,9 @@ val autoPipPatch = bytecodePatch(
                 invoke-virtual { v0 }, Landroid/app/Activity;->isFinishing()Z
                 move-result v1
                 if-nez v1, :ret_pip_false
+                invoke-static { v0 }, $controllerType->isAutoPipPlaying(Landroid/app/Activity;)Z
+                move-result v1
+                if-eqz v1, :ret_pip_false
                 const/4 v0, 0x1
                 return v0
                 :ret_pip_false
@@ -216,24 +300,40 @@ val autoPipPatch = bytecodePatch(
             """.trimIndent(),
         )
 
+        // 4. Synchronizuj Auto PiP przy otwarciu playera (włączy się tylko gdy film gra)
         playerReadyMethod.addInstructions(
             0,
             """
                 iget-object v0, p0, $playerViewType->${playerViewActivityField.name}:${playerViewActivityField.type}
-                if-eqz v0, :skip_pip_on
-                new-instance v1, Landroid/app/PictureInPictureParams${'$'}Builder;
-                invoke-direct { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;-><init>()V
-                const/4 v2, 0x1
-                invoke-virtual { v1, v2 }, Landroid/app/PictureInPictureParams${'$'}Builder;->setAutoEnterEnabled(Z)Landroid/app/PictureInPictureParams${'$'}Builder;
-                move-result-object v1
-                invoke-virtual { v1 }, Landroid/app/PictureInPictureParams${'$'}Builder;->build()Landroid/app/PictureInPictureParams;
-                move-result-object v1
-                invoke-virtual { v0, v1 }, Landroid/app/Activity;->setPictureInPictureParams(Landroid/app/PictureInPictureParams;)V
-                :skip_pip_on
-                nop
+                invoke-static { v0 }, $controllerType->syncAutoPipParams(Landroid/app/Activity;)V
             """.trimIndent(),
         )
 
+        // 5. Synchronizuj Auto PiP przy każdej zmianie stanu play/pause w Chromium
+        val pipUpdateImpl = pipUpdateMethod.implementation
+        val pipP0Reg = if (pipUpdateImpl != null) pipUpdateImpl.registerCount - 1 else -1
+        val pipP0Written = pipUpdateImpl?.instructions?.any { insn ->
+            insn.opcode.setsRegister() && insn is OneRegisterInstruction && insn.registerA == pipP0Reg
+        } ?: true
+        val pipReturnIndices = pipUpdateMethod.instructions
+            .withIndex()
+            .filter { it.value.opcode == Opcode.RETURN_VOID }
+            .map { it.index }
+            .asReversed()
+
+        if (!pipP0Written && pipReturnIndices.isNotEmpty()) {
+            for (index in pipReturnIndices) {
+                pipUpdateMethod.addInstructions(
+                    index,
+                    """
+                        iget-object v0, p0, ${pipActivityField.definingClass}->${pipActivityField.name}:${pipActivityField.type}
+                        invoke-static { v0 }, $controllerType->syncAutoPipParams(Landroid/app/Activity;)V
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        // 6. Wyłącz Auto PiP przy zamknięciu playera
         hideMethod.addInstructions(
             0,
             """
